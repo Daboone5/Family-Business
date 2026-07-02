@@ -3,7 +3,7 @@
    This is where the website requests music events.
 ===================================================== */
 
-const MUSIC_API_URL = "https://script.google.com/macros/s/AKfycbxFfbIJXaCMKW6GMmfVgTEbds46_WumJuH9ofcEQDZZ0JnH0QgBoSKqCYM0eOHlH55wGg/exec";
+const MUSIC_API_URL = "https://script.google.com/macros/s/AKfycbxUgbeXMfFJ0b0iPGvVxm5vpO14qnhcEfxXJa19v9g2vP2np4WOzfYMLVb2N_I1N-VOYg/exec";
 
 
 /* =====================================================
