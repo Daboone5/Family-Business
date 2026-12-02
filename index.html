@@ -56,6 +56,7 @@
     <link rel="stylesheet" href="css/buttons.css">
     <link rel="stylesheet" href="css/homepage.css">
     <link rel="stylesheet" href="css/map-contact.css">
+    <link rel="stylesheet" href="css/footer.css">
     <link rel="stylesheet" href="css/responsive.css">
 
     <!-- Favicon (add once you create one) -->
@@ -133,8 +134,9 @@
 <body>
 
 <!-- ========================= TOP NAVIGATION BAR =========================
-     Translucent bar pinned to the top of the screen.
-     Desktop shows every link; below 960px the Menu button opens the slide-out menu. -->
+     Clear glass bar pinned to the top of the screen, the same on every page.
+     Desktop shows every link; at 960px and narrower the Menu button opens the
+     slide-out menu. js/navigation.js runs the menu. -->
 <header class="navbar">
 
     <!-- Logo on the left side, returns to the top of the homepage -->
@@ -156,17 +158,17 @@
     <button type="button"
             class="menu-toggle"
             aria-expanded="false"
-            aria-controls="mobile-menu"
-            onclick="toggleMenu()">
+            aria-controls="mobile-menu">
         <span aria-hidden="true">☰</span> Menu
     </button>
 
 </header>
 
 <!-- ========================= MOBILE SLIDE-OUT MENU =========================
-     Links close the menu before navigating. While the menu is open the rest
-     of the page is inert, so keyboard and screen reader users stay inside it. -->
-<div class="menu-backdrop" onclick="closeMenu()"></div>
+     Clear glass panel, like the bar. Links close the menu before navigating. While the menu
+     is open the rest of the page is inert, so keyboard and screen reader users
+     stay inside it. -->
+<div class="menu-backdrop"></div>
 
 <div id="mobile-menu"
      class="mobile-menu"
@@ -174,17 +176,17 @@
      aria-modal="true"
      aria-label="Site menu">
 
-    <button type="button" class="close-menu" onclick="closeMenu()">
-        Close
+    <button type="button" class="close-menu" aria-label="Close menu">
+        <span aria-hidden="true">×</span>
     </button>
 
     <nav aria-label="Main">
-        <a href="#rooms" onclick="closeMenu(false)">Rooms</a>
-        <a href="#rentals" onclick="closeMenu(false)">Pontoon Rentals</a>
-        <a href="marine.html" onclick="closeMenu(false)">Marine Forecast</a>
-        <a href="#tiki" onclick="closeMenu(false)">Tiki Bar</a>
-        <a href="livemusic.html" onclick="closeMenu(false)">Live Music</a>
-        <a href="#contact" onclick="closeMenu(false)">Contact</a>
+        <a href="#rooms">Rooms</a>
+        <a href="#rentals">Pontoon Rentals</a>
+        <a href="marine.html">Marine Forecast</a>
+        <a href="#tiki">Tiki Bar</a>
+        <a href="livemusic.html">Live Music</a>
+        <a href="#contact">Contact</a>
     </nav>
 
 </div>
@@ -401,27 +403,29 @@
 
     </section>
 
+    <!-- ========================= FOOTER =========================
+         The same clear glass footer on every page. It sits inside the chart
+         background so the chart shows through it. -->
+    <footer class="footer">
+
+        <h3>MacRae's of Homosassa</h3>
+
+        <p>
+            5300 S Cherokee Way<br>
+            Homosassa, FL 34448
+        </p>
+
+        <p>
+            (352) 628-2602
+        </p>
+
+        <p>
+            © 2026 MacRae's of Homosassa
+        </p>
+
+    </footer>
+
 </div>
-
-
-<footer class="footer">
-
-    <h3>MacRae's of Homosassa</h3>
-
-    <p>
-        5300 S Cherokee Way<br>
-        Homosassa, FL 34448
-    </p>
-
-    <p>
-        (352) 628-2602
-    </p>
-
-    <p>
-        © 2026 MacRae's of Homosassa
-    </p>
-
-</footer>
 
 
 <!-- =========================
@@ -458,7 +462,10 @@ BOOKING COMING SOON POPUP
 
 <!-- =========================
 PAGE JAVASCRIPT
+The slide-out menu is run by js/navigation.js, shared by every page.
 ========================= -->
+
+<script src="js/navigation.js"></script>
 
 <script>
     /* =========================
@@ -472,105 +479,6 @@ PAGE JAVASCRIPT
     function hideBookingMessage() {
         document.getElementById("booking-popup").classList.remove("active");
     }
-
-    /* =========================
-       MOBILE MENU
-       toggleMenu() is used by the Menu button, closeMenu() by the Close
-       button, backdrop and links. Opening moves focus into the menu and
-       makes the rest of the page inert; closing undoes both.
-    ========================= */
-
-    const mobileMenuQuery = window.matchMedia("(max-width: 960px)");
-
-    function isMenuOpen() {
-        return document.getElementById("mobile-menu").classList.contains("active");
-    }
-
-    function toggleMenu() {
-        if (isMenuOpen()) {
-            closeMenu();
-        } else {
-            openMenu();
-        }
-    }
-
-    function openMenu() {
-        const mobileMenu = document.getElementById("mobile-menu");
-
-        mobileMenu.classList.add("active");
-        document.querySelector(".menu-backdrop").classList.add("active");
-        document.querySelector(".menu-toggle").setAttribute("aria-expanded", "true");
-        document.body.classList.add("menu-open");
-
-        setPageInert(true);
-
-        mobileMenu.querySelector(".close-menu").focus();
-    }
-
-    // returnFocus is false when a menu link is taking the visitor somewhere,
-    // so keyboard focus follows the link instead of jumping back to the Menu button.
-    function closeMenu(returnFocus = true) {
-        if (!isMenuOpen()) return;
-
-        document.getElementById("mobile-menu").classList.remove("active");
-        document.querySelector(".menu-backdrop").classList.remove("active");
-        document.querySelector(".menu-toggle").setAttribute("aria-expanded", "false");
-        document.body.classList.remove("menu-open");
-
-        setPageInert(false);
-
-        if (returnFocus) {
-            document.querySelector(".menu-toggle").focus();
-        }
-    }
-
-    // Makes everything except the menu and its backdrop unreachable while the menu is open.
-    function setPageInert(isInert) {
-        const mobileMenu = document.getElementById("mobile-menu");
-        const menuBackdrop = document.querySelector(".menu-backdrop");
-
-        for (const pageElement of document.body.children) {
-            if (pageElement === mobileMenu || pageElement === menuBackdrop || pageElement.tagName === "SCRIPT") {
-                continue;
-            }
-
-            pageElement.inert = isInert;
-        }
-    }
-
-    // Tab and Shift+Tab wrap around inside the open menu.
-    function keepFocusInMenu(event) {
-        const menuControls = document.getElementById("mobile-menu").querySelectorAll("button, a[href]");
-        const firstControl = menuControls[0];
-        const lastControl = menuControls[menuControls.length - 1];
-
-        if (event.shiftKey && document.activeElement === firstControl) {
-            event.preventDefault();
-            lastControl.focus();
-        } else if (!event.shiftKey && document.activeElement === lastControl) {
-            event.preventDefault();
-            firstControl.focus();
-        }
-    }
-
-    document.addEventListener("keydown", (event) => {
-        if (!isMenuOpen()) return;
-
-        if (event.key === "Escape") {
-            event.preventDefault();
-            closeMenu();
-        } else if (event.key === "Tab") {
-            keepFocusInMenu(event);
-        }
-    });
-
-    // If the screen widens past the breakpoint while the menu is open (a tablet
-    // rotating, for example), close it so the page isn't left inert.
-    mobileMenuQuery.addEventListener("change", (event) => {
-        if (!event.matches) {
-            closeMenu(false);
-        }
-    });
 
     function callNow() {
         const isTouchDevice =

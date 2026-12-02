@@ -419,6 +419,8 @@ HOME
 ├── Contact
 Mobile navigation mirrors desktop functionality using a slide-out menu.
 Consistency between desktop and mobile navigation is a project requirement.
+Every page shares the same navigation bar, slide-out menu and footer.
+They are clear glass: each page's photo shows through them, only blurred.
 ________________________________________
 2.6 Page Descriptions
 ________________________________________
@@ -938,17 +940,19 @@ Unique page elements.
 Avoid unnecessary IDs.
 ________________________________________
 3.13 Future JavaScript Files
-Currently JavaScript is embedded directly inside the HTML pages.
-As complexity increases, consider moving to:
+Page-specific JavaScript is mostly embedded directly inside the HTML pages.
+Scripts that are shared, or large, already live in js/:
 js/
 
+navigation.js (the navigation bar and slide-out menu; every page loads it)
+
+music.js (Live Music page)
+
+marine.js (Marine Forecast page)
+As complexity increases, consider moving more, for example:
 main.js
 
 weather.js
-
-marine.js
-
-navigation.js
 This change should only occur when it improves maintainability.
 Premature separation is discouraged.
 ________________________________________
@@ -1090,7 +1094,7 @@ Every HTML page should follow the same high-level structure.
 
         Page Content
 
-        Footer (future)
+        Footer
 
         JavaScript
 
@@ -1295,8 +1299,12 @@ ________________________________________
 Every standalone page should include:
 Consistent branding
 Consistent typography
-Consistent navigation
+Consistent navigation: the shared navigation bar, slide-out menu and footer
 Return to Main Website button
+To add the shared navigation and footer, copy their markup from an existing standalone page (for example livemusic.html), load css/navigation.css and css/footer.css, and load js/navigation.js before the page's own scripts.
+On standalone pages, links to homepage sections point to index.html#rooms, index.html#contact and so on.
+Mark the page's own link in both navigation lists with aria-current="page".
+Give the page a background photo that runs behind the whole page, so it shows through the clear glass bar and footer.
 Future pages should feel like part of the same website rather than separate projects.
 ________________________________________
 4.16 Mobile Navigation
@@ -1306,9 +1314,8 @@ Mobile (960px wide and narrower):
 Menu button.
 Slide-out menu.
 Every mobile navigation link should close the menu before navigation.
-Pattern:
-onclick="closeMenu(false)"
-The Menu button uses onclick="toggleMenu()"; the Close button and backdrop use onclick="closeMenu()".
+js/navigation.js does this for every link inside the menu, so the links need no onclick attribute.
+The Menu button opens and closes the menu (toggleMenu()). The Close button, a tap outside the menu, and Escape close it (closeMenu()).
 This behavior should remain consistent.
 ________________________________________
 4.17 Accessibility Considerations
@@ -1455,7 +1462,7 @@ Every HTML page should follow the same high-level structure.
 
         Page Content
 
-        Footer (future)
+        Footer
 
         JavaScript
 
@@ -1660,8 +1667,12 @@ ________________________________________
 Every standalone page should include:
 Consistent branding
 Consistent typography
-Consistent navigation
+Consistent navigation: the shared navigation bar, slide-out menu and footer
 Return to Main Website button
+To add the shared navigation and footer, copy their markup from an existing standalone page (for example livemusic.html), load css/navigation.css and css/footer.css, and load js/navigation.js before the page's own scripts.
+On standalone pages, links to homepage sections point to index.html#rooms, index.html#contact and so on.
+Mark the page's own link in both navigation lists with aria-current="page".
+Give the page a background photo that runs behind the whole page, so it shows through the clear glass bar and footer.
 Future pages should feel like part of the same website rather than separate projects.
 ________________________________________
 4.16 Mobile Navigation
@@ -1671,9 +1682,8 @@ Mobile (960px wide and narrower):
 Menu button.
 Slide-out menu.
 Every mobile navigation link should close the menu before navigation.
-Pattern:
-onclick="closeMenu(false)"
-The Menu button uses onclick="toggleMenu()"; the Close button and backdrop use onclick="closeMenu()".
+js/navigation.js does this for every link inside the menu, so the links need no onclick attribute.
+The Menu button opens and closes the menu (toggleMenu()). The Close button, a tap outside the menu, and Escape close it (closeMenu()).
 This behavior should remain consistent.
 ________________________________________
 4.17 Accessibility Considerations
@@ -2145,6 +2155,7 @@ Several visual decisions have already been made and should remain consistent.
 These include:
 Heavy use of photography.
 Dark overlays.
+Clear glass navigation bar, slide-out menu and footer, with a dark halo behind their white text (the --glass-* tokens in css/global.css).
 Rounded cards.
 Soft shadows.
 Orange call-to-action buttons.
@@ -2305,6 +2316,7 @@ These utilities reduce duplicated code.
 ________________________________________
 6.5 Navigation System
 Current navigation is intentionally simple.
+The code lives in js/navigation.js, which every page loads.
 Desktop:
 Traditional navigation bar, pinned to the top of the screen.
 Mobile:
@@ -2314,13 +2326,17 @@ toggleMenu()
 Supporting functions:
 openMenu()
 closeMenu(returnFocus)
+followMenuLink(link)
+focusLinkedSection(link)
 Responsibilities:
 Open menu.
 Close menu.
 Animate transitions.
 Move keyboard focus into the open menu, keep it there, and make the rest of the page inert.
-Close on Escape, the Close button, the backdrop, or a menu link.
+Close on Escape, the Close button, a tap outside the menu, or a menu link.
 Return focus to the Menu button, except when a menu link is navigating.
+When a menu link goes to a section of the same page, move keyboard focus to that section.
+When the screen widens past 960px while the menu is open, close the menu and move focus to the logo.
 Future navigation should continue using this system.
 ________________________________________
 6.6 Booking Popup
@@ -2542,7 +2558,7 @@ What
 The code itself should communicate what it does.
 ________________________________________
 6.23 Future File Organization
-Currently JavaScript is embedded.
+Most JavaScript is still embedded. js/navigation.js, js/music.js and js/marine.js are already separate files.
 Future organization may become:
 js/
 

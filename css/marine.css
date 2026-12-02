@@ -39,7 +39,8 @@ body {
 .marine-page-header {
     color: white;
     text-align: center;
-    padding: 80px 8% 55px;
+    /* Top padding keeps the title clear of the pinned navigation bar */
+    padding: calc(var(--header-height) + 56px) 8% 55px;
 }
 
 .marine-page-header h1 {
