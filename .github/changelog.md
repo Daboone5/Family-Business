@@ -37,7 +37,7 @@
 - Every page has the same footer
 - The navigation bar, slide-out menu and footer are clear glass: each page's photo shows through them, only blurred
 - The slide-out menu keeps its original clear glass look; tapping outside it closes it
-- The Live Music and Menu page titles sit on the page photo instead of a solid purple band
+- On the Live Music and Menu pages the photo stays put behind the whole page, as on the Marine page, so their titles sit on the photo instead of a solid purple band
 - Larger navigation links (16px) and an outlined Contact button
 - On phones held sideways, the homepage's first screen is more compact so its headline and text fit
 
