@@ -30,7 +30,7 @@
 - Search engine indexing
 - Social media sharing previews
 
-## Unreleased – Site Navigation and Footer
+## v1.2 – Site Navigation and Footer
 
 ### Changed
 - Every page has the same navigation bar, pinned to the top of the screen, with the logo inside it
