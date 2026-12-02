@@ -51,7 +51,7 @@
 - A menu link to a section of the same page moves keyboard focus to that section
 - Section links land below the pinned bar instead of underneath it
 
-## Unreleased – Page Titles in the Navigation Bar
+## v1.3 – Page Titles in the Navigation Bar
 
 ### Changed
 - The Live Music and Marine Forecast pages show their title, and the line under it, in the navigation bar, on top of the glass, so the title stays sharp and in view while you scroll
