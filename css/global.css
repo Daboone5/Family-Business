@@ -69,10 +69,18 @@ html {
 /* =========================
    BODY
    Sets the default font and base page styling.
+   The page is at least as tall as the window, with its sections in a
+   column. On a short page the footer moves down to the bottom of the
+   window (footer.css), with no background showing below it.
    ========================= */
 
 body {
     font-family: Arial, sans-serif;
+
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    min-height: 100dvh;          /* the visible height, as a phone's address bar shows and hides */
 }
 
 /* =========================
