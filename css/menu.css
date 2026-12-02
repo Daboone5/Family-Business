@@ -1,15 +1,42 @@
 /* =========================
+   MENU PAGE BACKGROUND
+   The pavers photo stays put behind the page as you scroll, as on the
+   Marine and Live Music pages, so it shows through the clear glass
+   navigation bar and footer. The photo is small, and fixing it to the
+   screen keeps it from being stretched over the whole long page.
+   The shading is a little darker near the top of the screen, where
+   the bar and the white title sit.
+   ========================= */
+
+body {
+    background:
+        linear-gradient(
+            rgba(0,0,0,.5),
+            rgba(0,0,0,.25) 600px
+        ),
+        url("../images/pavers.jpg");
+
+    background-size: cover;
+    background-position: bottom;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+}
+
+/* =========================
    MENU PAGE HEADER
-   Top section of menu page.
+   Top section of menu page. It is transparent,
+   so the title sits on the pavers photo.
    ========================= */
 
    .menu-header {
-    background: #17102f;
     color: white;
 
     text-align: center;
 
-    padding: 80px 20px;
+    /* Top padding keeps the title clear of the pinned navigation bar */
+    padding: calc(var(--header-height) + 56px) 20px 80px;
+
+    text-shadow: 0 3px 10px rgba(0,0,0,.5);
 }
 
 .menu-header h1 {
@@ -24,21 +51,11 @@
 
 /* =========================
    MENU BACKGROUND
-   Used by both desktop and mobile.
+   Used by both desktop and mobile. Transparent:
+   the page background supplies the pavers photo.
    ========================= */
 
 .menu-background {
-    background:
-        linear-gradient(
-            rgba(0,0,0,.25),
-            rgba(0,0,0,.25)
-        ),
-        url("../images/pavers.jpg");
-
-    background-size: cover;
-    background-position: bottom;
-    background-repeat: no-repeat;
-
     padding: 60px 0;
 }
 

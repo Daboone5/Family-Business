@@ -17,7 +17,8 @@
     display: flex;
     align-items: flex-end;
 
-    padding: 0 4% 90px;
+    /* Top padding keeps the hero text clear of the pinned navigation bar */
+    padding: calc(var(--header-height) + 16px) 4% 90px;
 
     color: white;
 

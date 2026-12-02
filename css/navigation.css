@@ -1,37 +1,70 @@
 /* =========================
    NAVIGATION BAR
-   Transparent navigation positioned over the hero image.
+   Clear glass bar pinned to the top of every page, in the same glass as the
+   original slide-out menu: the photo behind it shows through, only blurred.
+   The white text has a dark halo, so it stays readable when something light
+   passes behind the bar.
    ========================= */
 
-   .navbar {
+.navbar {
 
-    position: absolute;
+    position: fixed;
 
     top: 0;
     left: 0;
+    right: 0;
 
-    width: 100%;
-
-    background: transparent;
-    color: white;
-
-    padding: 10px 25px 0 25px;
+    /* Above page content; below the open menu, booking popup and river cam fullscreen view */
+    z-index: 900;
 
     display: flex;
     justify-content: space-between;
-    align-items: flex-start;
+    align-items: center;
+    gap: 24px;
 
-    z-index: 100;
+    padding: 12px 24px;
+
+    background: var(--glass-tint);
+
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+
+    border-bottom: 3px solid var(--color-accent);
+
+    color: var(--color-white);
+
+    text-shadow: var(--glass-text-halo);
+
+}
+
+/* =========================
+   ANCHOR OFFSET
+   Section links land just below the pinned bar instead of underneath it.
+   ========================= */
+
+html {
+
+    scroll-padding-top: calc(var(--header-height) + 12px);
 
 }
 
 /* =========================
    LOGO
+   Returns visitors to the homepage (the top of it, when already there).
    ========================= */
+
+.logo {
+
+    display: block;
+    flex-shrink: 0;
+
+}
 
 .logo img {
 
-    height: 150px;
+    display: block;
+
+    height: 96px;
     width: auto;
 
 }
@@ -42,43 +75,133 @@
 
 .desktop-nav {
 
-    padding-top: 5px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
 
 }
 
-.navbar a {
+.desktop-nav a {
 
-    color: white;
+    display: flex;
+    align-items: center;
 
-    text-decoration: none;
+    min-height: 44px;
+    padding: 12px 8px;
 
-    margin-left: 20px;
+    color: var(--color-white);
 
+    font-size: 16px;
     font-weight: bold;
 
-    transition: color .25s ease;
+    text-decoration: none;
+    white-space: nowrap;
+
+    border-bottom: 2px solid transparent;
+
+    transition:
+        border-color .25s ease,
+        background-color .25s ease,
+        color .25s ease;
 
 }
 
-.navbar a:hover {
+/* The text stays white on hover so it stays readable over any photo.
+   The underline also marks the page you're on. */
+.desktop-nav a:hover,
+.desktop-nav a[aria-current="page"] {
 
-    color: var(--color-accent);
+    border-bottom-color: var(--color-accent);
+
+}
+
+/* =========================
+   CONTACT BUTTON
+   Outlined so the main call to action stands out from the other links.
+   ========================= */
+
+.desktop-nav .nav-contact {
+
+    margin-left: 6px;
+    padding: 10px 16px;
+
+    border: 2px solid var(--color-accent);
+    border-radius: var(--radius-small);
+
+}
+
+.desktop-nav .nav-contact:hover {
+
+    background: var(--color-accent);
+    color: var(--color-primary);
+
+    /* Navy text on the solid fill needs no halo */
+    text-shadow: none;
+
+}
+
+/* =========================
+   KEYBOARD FOCUS
+   A warm ring with a dark halo, so it shows over light and dark photos alike.
+   ========================= */
+
+.navbar a:focus-visible,
+.navbar button:focus-visible,
+.mobile-menu a:focus-visible,
+.mobile-menu button:focus-visible {
+
+    outline: 3px solid var(--color-accent);
+    outline-offset: 2px;
+
+    box-shadow: 0 0 0 7px rgba(11,26,41,.9);
+
+}
+
+/* Sections that a menu link moves focus to (js/navigation.js) aren't controls,
+   so they don't need a focus ring of their own. */
+section[tabindex="-1"]:focus {
+
+    outline: none;
 
 }
 
 /* =========================
    MOBILE MENU BUTTON
-   Hidden on desktop.
+   Hidden on desktop. responsive.css shows it below 960px.
    ========================= */
 
 .menu-toggle {
 
     display: none;
+    align-items: center;
+    gap: 8px;
+
+    min-height: 44px;
+    padding: 10px 14px;
+
+    background: transparent;
+    border: 1px solid rgba(255,255,255,.6);
+    border-radius: var(--radius-small);
+
+    color: var(--color-white);
+
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: bold;
+
+    /* Buttons don't inherit text-shadow, so the halo is set here too */
+    text-shadow: var(--glass-text-halo);
+
+    cursor: pointer;
 
 }
 
 /* =========================
    MOBILE SLIDE-OUT MENU
+   The original clear glass menu: the page shows through it, only blurred,
+   with a hairline edge. Its white links have the same dark halo as the bar.
+   While closed it is hidden with visibility, which also keeps its
+   links out of the keyboard tab order and away from screen readers.
    ========================= */
 
 .mobile-menu {
@@ -86,30 +209,36 @@
     position: fixed;
 
     top: 0;
-    right: -280px;
+    right: 0;
+    bottom: 0;
 
-    width: 280px;
-    height: 100vh;
+    width: min(280px, 85vw);
 
-    background: rgba(23,16,47,.15);
+    background: var(--glass-tint);
 
-    backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
 
-    border-left: 1px solid rgba(255,255,255,.2);
+    border-left: 1px solid var(--glass-edge);
 
-    z-index: 999;
+    text-shadow: var(--glass-text-halo);
 
-    padding: 80px 30px;
+    z-index: 1000;
+
+    padding: 80px 30px 40px;
 
     display: flex;
     flex-direction: column;
 
-    gap: 25px;
-
     overflow-y: auto;
+    overscroll-behavior: contain;
 
-    transition: right .3s ease;
+    transform: translateX(100%);
+    visibility: hidden;
+
+    transition:
+        transform .3s ease,
+        visibility 0s linear .3s;
 
 }
 
@@ -119,7 +248,10 @@
 
 .mobile-menu.active {
 
-    right: 0;
+    transform: translateX(0);
+    visibility: visible;
+
+    transition: transform .3s ease;
 
 }
 
@@ -127,15 +259,39 @@
    MOBILE MENU LINKS
    ========================= */
 
+.mobile-menu nav {
+
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+
+}
+
 .mobile-menu a {
 
-    color: white;
+    display: block;
+
+    padding: 9px 0;
+
+    color: var(--color-white);
+
+    font-size: 22px;
+    font-weight: bold;
+    line-height: 1.2;
 
     text-decoration: none;
 
-    font-size: 22px;
+}
 
-    font-weight: bold;
+/* An underline, not a color change, so the text stays readable over the glass.
+   It also marks the page you're on. */
+.mobile-menu a:hover,
+.mobile-menu a[aria-current="page"] {
+
+    text-decoration: underline;
+    text-decoration-color: var(--color-accent);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 6px;
 
 }
 
@@ -147,17 +303,96 @@
 
     position: absolute;
 
-    top: 20px;
-    right: 25px;
+    top: 18px;
+    right: 18px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 44px;
+    height: 44px;
 
     background: none;
     border: none;
+    border-radius: var(--radius-small);
 
-    color: white;
+    color: var(--color-white);
 
+    font-family: inherit;
     font-size: 36px;
+    line-height: 1;
+
+    text-shadow: var(--glass-text-halo);
 
     cursor: pointer;
+
+}
+
+/* =========================
+   GLASS FALLBACK
+   Browsers that can't blur get a nearly solid bar and menu,
+   so the links stay readable.
+   ========================= */
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+
+    .navbar,
+    .mobile-menu {
+        background: var(--glass-solid);
+    }
+
+}
+
+/* =========================
+   MENU BACKDROP
+   An invisible layer over the page while the menu is open. Tapping it
+   closes the menu. It is left clear, so the page behind the menu isn't
+   darkened, as in the original menu.
+   ========================= */
+
+.menu-backdrop {
+
+    position: fixed;
+
+    inset: 0;
+
+    background: transparent;
+
+    z-index: 950;
+
+    /* A finger dragged across the page behind the open menu doesn't scroll it. */
+    touch-action: none;
+
+    visibility: hidden;
+
+}
+
+.menu-backdrop.active {
+
+    visibility: visible;
+
+}
+
+/* Stops the page from scrolling behind the open menu. */
+body.menu-open {
+
+    overflow: hidden;
+
+}
+
+/* =========================
+   REDUCED MOTION
+   Visitors who ask their device to reduce motion get the menu without the slide.
+   ========================= */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .desktop-nav a,
+    .mobile-menu,
+    .mobile-menu.active {
+        transition: none;
+    }
 
 }
 

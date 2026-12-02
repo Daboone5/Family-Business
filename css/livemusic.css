@@ -1,15 +1,38 @@
 /* =========================
+   LIVE MUSIC PAGE BACKGROUND
+   The sunset photo runs behind the whole page, so it shows through
+   the clear glass navigation bar and footer.
+   ========================= */
+
+body {
+    background:
+        linear-gradient(
+            rgba(0,0,0,.45),
+            rgba(0,0,0,.45)
+        ),
+        url("../images/sunset.jpg");
+
+    background-size: cover;
+    background-position: center bottom;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+}
+
+/* =========================
    LIVE MUSIC PAGE HEADER
-   Top section of the live music page.
+   Top section of the live music page. It is transparent,
+   so the title sits on the sunset photo.
    ========================= */
 
    .music-header {
-    background: #17102f;
     color: white;
 
     text-align: center;
 
-    padding: 80px 20px;
+    /* Top padding keeps the title clear of the pinned navigation bar */
+    padding: calc(var(--header-height) + 56px) 20px 80px;
+
+    text-shadow: 0 3px 10px rgba(0,0,0,.5);
 }
 
 .music-header h1 {
@@ -26,20 +49,9 @@
    Dynamic event cards filled by music.js.
    ========================= */
 
+/* Transparent: the page background supplies the sunset photo. */
 .upcoming-music {
     padding: 80px 8%;
-
-    background:
-        linear-gradient(
-            rgba(0,0,0,.45),
-            rgba(0,0,0,.45)
-        ),
-        url("../images/sunset.jpg");
-
-    background-size: cover;
-    background-position: center bottom;
-    background-repeat: no-repeat;
-    background-attachment: fixed;
 
     text-align: center;
 }

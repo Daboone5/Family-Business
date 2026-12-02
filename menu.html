@@ -51,8 +51,10 @@
     ========================= -->
 
     <link rel="stylesheet" href="css/global.css">
+    <link rel="stylesheet" href="css/navigation.css">
     <link rel="stylesheet" href="css/buttons.css">
     <link rel="stylesheet" href="css/menu.css">
+    <link rel="stylesheet" href="css/footer.css">
     <link rel="stylesheet" href="css/responsive.css">
     
         <!-- Favicon -->
@@ -60,6 +62,64 @@
     </head>
 
 <body>
+
+<!-- ========================= TOP NAVIGATION BAR =========================
+     Clear glass bar pinned to the top of the screen, the same on every page.
+     Desktop shows every link; at 960px and narrower the Menu button opens the
+     slide-out menu. js/navigation.js runs the menu. -->
+<header class="navbar">
+
+    <!-- Logo on the left side, returns to the homepage -->
+    <a href="index.html" class="logo">
+        <img src="images/logo.png" alt="MacRae's of Homosassa home" width="360" height="234">
+    </a>
+
+    <!-- Desktop navigation links -->
+    <nav class="desktop-nav" aria-label="Main">
+        <a href="index.html#rooms">Rooms</a>
+        <a href="index.html#rentals">Pontoon Rentals</a>
+        <a href="marine.html">Marine Forecast</a>
+        <a href="index.html#tiki">Tiki Bar</a>
+        <a href="livemusic.html">Live Music</a>
+        <a href="index.html#contact" class="nav-contact">Contact</a>
+    </nav>
+
+    <!-- Mobile menu button -->
+    <button type="button"
+            class="menu-toggle"
+            aria-expanded="false"
+            aria-controls="mobile-menu">
+        <span aria-hidden="true">☰</span> Menu
+    </button>
+
+</header>
+
+<!-- ========================= MOBILE SLIDE-OUT MENU =========================
+     Clear glass panel, like the bar. Links close the menu before navigating. While the menu
+     is open the rest of the page is inert, so keyboard and screen reader users
+     stay inside it. -->
+<div class="menu-backdrop"></div>
+
+<div id="mobile-menu"
+     class="mobile-menu"
+     role="dialog"
+     aria-modal="true"
+     aria-label="Site menu">
+
+    <button type="button" class="close-menu" aria-label="Close menu">
+        <span aria-hidden="true">×</span>
+    </button>
+
+    <nav aria-label="Main">
+        <a href="index.html#rooms">Rooms</a>
+        <a href="index.html#rentals">Pontoon Rentals</a>
+        <a href="marine.html">Marine Forecast</a>
+        <a href="index.html#tiki">Tiki Bar</a>
+        <a href="livemusic.html">Live Music</a>
+        <a href="index.html#contact">Contact</a>
+    </nav>
+
+</div>
 
 <!-- =========================
 MENU HEADER
@@ -78,8 +138,9 @@ Top section for the menu page
 
 <!-- =========================
 MENU BACKGROUND
-Holds both desktop and mobile menu layouts
-so the background image continues through the page
+Holds both desktop and mobile menu layouts.
+The pavers photo is the page background (menu.css),
+so it continues behind the title, the menu and the footer.
 ========================= -->
 
 <section class="menu-background">
@@ -212,7 +273,6 @@ Mobile only
 
     <!-- =========================
     BOTTOM RETURN BUTTON
-    Kept inside menu-background so the image continues behind it
     ========================= -->
 
     <section class="music-back">
@@ -222,6 +282,31 @@ Mobile only
     </section>
 
 </section>
+
+<!-- ========================= FOOTER =========================
+     The same clear glass footer on every page.
+     The pavers photo shows through it. -->
+<footer class="footer">
+
+    <h3>MacRae's of Homosassa</h3>
+
+    <p>
+        5300 S Cherokee Way<br>
+        Homosassa, FL 34448
+    </p>
+
+    <p>
+        (352) 628-2602
+    </p>
+
+    <p>
+        © 2026 MacRae's of Homosassa
+    </p>
+
+</footer>
+
+<!-- Slide-out menu, shared by every page -->
+<script src="js/navigation.js"></script>
 
 </body>
 </html>

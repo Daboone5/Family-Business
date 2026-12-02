@@ -29,3 +29,24 @@
 - Live Music page SEO
 - Search engine indexing
 - Social media sharing previews
+
+## v1.2 – Site Navigation and Footer
+
+### Changed
+- Every page has the same navigation bar, pinned to the top of the screen, with the logo inside it
+- Every page has the same footer
+- The navigation bar, slide-out menu and footer are clear glass: each page's photo shows through them, only blurred
+- The slide-out menu keeps its original clear glass look; tapping outside it closes it
+- On the Live Music and Menu pages the photo stays put behind the whole page, as on the Marine page, so their titles sit on the photo instead of a solid purple band
+- Larger navigation links (16px) and an outlined Contact button
+- On phones held sideways, the homepage's first screen is more compact so its headline and text fit
+
+### Accessibility
+- White text on the glass has a dark halo, so it stays readable over light photos and cards
+- Keyboard focus rings have a dark edge, so they show over light and dark photos
+- The navigation marks the page you're on
+- The Menu button announces whether the menu is open
+- Keyboard focus moves into the open menu, stays there, and returns to the Menu button when it closes
+- Escape closes the menu, and the page behind it can't be reached while it is open
+- A menu link to a section of the same page moves keyboard focus to that section
+- Section links land below the pinned bar instead of underneath it

@@ -56,6 +56,7 @@
     <link rel="stylesheet" href="css/buttons.css">
     <link rel="stylesheet" href="css/homepage.css">
     <link rel="stylesheet" href="css/map-contact.css">
+    <link rel="stylesheet" href="css/footer.css">
     <link rel="stylesheet" href="css/responsive.css">
 
     <!-- Favicon (add once you create one) -->
@@ -132,16 +133,54 @@
 
 <body>
 
-<!-- ========================= TOP NAVIGATION BAR ========================= -->
+<!-- ========================= TOP NAVIGATION BAR =========================
+     Clear glass bar pinned to the top of the screen, the same on every page.
+     Desktop shows every link; at 960px and narrower the Menu button opens the
+     slide-out menu. js/navigation.js runs the menu. -->
 <header class="navbar">
 
-    <!-- Logo on the left side -->
-    <a href="#" class="logo">
-        <img src="images/logo.png" alt="MacRae's of Homosassa Logo">
+    <!-- Logo on the left side, returns to the top of the homepage -->
+    <a href="#top" class="logo">
+        <img src="images/logo.png" alt="MacRae's of Homosassa home" width="360" height="234">
     </a>
 
     <!-- Desktop navigation links -->
-    <nav class="desktop-nav">
+    <nav class="desktop-nav" aria-label="Main">
+        <a href="#rooms">Rooms</a>
+        <a href="#rentals">Pontoon Rentals</a>
+        <a href="marine.html">Marine Forecast</a>
+        <a href="#tiki">Tiki Bar</a>
+        <a href="livemusic.html">Live Music</a>
+        <a href="#contact" class="nav-contact">Contact</a>
+    </nav>
+
+    <!-- Mobile menu button -->
+    <button type="button"
+            class="menu-toggle"
+            aria-expanded="false"
+            aria-controls="mobile-menu">
+        <span aria-hidden="true">☰</span> Menu
+    </button>
+
+</header>
+
+<!-- ========================= MOBILE SLIDE-OUT MENU =========================
+     Clear glass panel, like the bar. Links close the menu before navigating. While the menu
+     is open the rest of the page is inert, so keyboard and screen reader users
+     stay inside it. -->
+<div class="menu-backdrop"></div>
+
+<div id="mobile-menu"
+     class="mobile-menu"
+     role="dialog"
+     aria-modal="true"
+     aria-label="Site menu">
+
+    <button type="button" class="close-menu" aria-label="Close menu">
+        <span aria-hidden="true">×</span>
+    </button>
+
+    <nav aria-label="Main">
         <a href="#rooms">Rooms</a>
         <a href="#rentals">Pontoon Rentals</a>
         <a href="marine.html">Marine Forecast</a>
@@ -149,29 +188,6 @@
         <a href="livemusic.html">Live Music</a>
         <a href="#contact">Contact</a>
     </nav>
-
-    <!-- Mobile hamburger button -->
-    <button class="menu-toggle" onclick="toggleMenu()">
-        ☰
-    </button>
-
-</header>
-
-<!-- ========================= MOBILE SLIDE-OUT MENU ========================= -->
-<div id="mobile-menu" class="mobile-menu">
-
-    <button class="close-menu" onclick="toggleMenu()">
-        ×
-    </button>
-
-    <a href="#rooms" onclick="toggleMenu()">Rooms</a>
-    <a href="#rentals" onclick="toggleMenu()">Pontoon Rentals</a>
-    <a href="marine.html" onclick="toggleMenu()">
-        Marine Forecast
-    </a>
-    <a href="#tiki" onclick="toggleMenu()">Tiki Bar</a>
-    <a href="livemusic.html" onclick="toggleMenu()">Live Music</a>
-    <a href="#contact" onclick="toggleMenu()">Contact</a>
 
 </div>
 
@@ -387,27 +403,29 @@
 
     </section>
 
+    <!-- ========================= FOOTER =========================
+         The same clear glass footer on every page. It sits inside the chart
+         background so the chart shows through it. -->
+    <footer class="footer">
+
+        <h3>MacRae's of Homosassa</h3>
+
+        <p>
+            5300 S Cherokee Way<br>
+            Homosassa, FL 34448
+        </p>
+
+        <p>
+            (352) 628-2602
+        </p>
+
+        <p>
+            © 2026 MacRae's of Homosassa
+        </p>
+
+    </footer>
+
 </div>
-
-
-<footer class="footer">
-
-    <h3>MacRae's of Homosassa</h3>
-
-    <p>
-        5300 S Cherokee Way<br>
-        Homosassa, FL 34448
-    </p>
-
-    <p>
-        (352) 628-2602
-    </p>
-
-    <p>
-        © 2026 MacRae's of Homosassa
-    </p>
-
-</footer>
 
 
 <!-- =========================
@@ -444,7 +462,10 @@ BOOKING COMING SOON POPUP
 
 <!-- =========================
 PAGE JAVASCRIPT
+The slide-out menu is run by js/navigation.js, shared by every page.
 ========================= -->
+
+<script src="js/navigation.js"></script>
 
 <script>
     /* =========================
@@ -457,10 +478,6 @@ PAGE JAVASCRIPT
 
     function hideBookingMessage() {
         document.getElementById("booking-popup").classList.remove("active");
-    }
-
-    function toggleMenu() {
-        document.getElementById("mobile-menu").classList.toggle("active");
     }
 
     function callNow() {
