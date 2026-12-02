@@ -68,7 +68,7 @@
 - The panels and cards no longer have drop shadows; the gold glow when you point at an event card stays
 - Browsers that can't blur show nearly solid panels and cards, so the text stays readable
 
-## Unreleased – Footer at the Bottom of the Page
+## v1.5 – Footer at the Bottom of the Page
 
 ### Changed
 - On a page shorter than the window, like Marine Forecast with its panels closed or Live Music on a large screen, the footer sits at the bottom of the window instead of partway up with the background showing below it
