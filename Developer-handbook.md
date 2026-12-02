@@ -1301,13 +1301,14 @@ Future pages should feel like part of the same website rather than separate proj
 ________________________________________
 4.16 Mobile Navigation
 Desktop:
-Horizontal navigation.
-Mobile:
-Hamburger icon.
+Horizontal navigation in a translucent bar pinned to the top of the screen.
+Mobile (960px wide and narrower):
+Menu button.
 Slide-out menu.
 Every mobile navigation link should close the menu before navigation.
 Pattern:
-onclick="toggleMenu()"
+onclick="closeMenu(false)"
+The Menu button uses onclick="toggleMenu()"; the Close button and backdrop use onclick="closeMenu()".
 This behavior should remain consistent.
 ________________________________________
 4.17 Accessibility Considerations
@@ -1665,13 +1666,14 @@ Future pages should feel like part of the same website rather than separate proj
 ________________________________________
 4.16 Mobile Navigation
 Desktop:
-Horizontal navigation.
-Mobile:
-Hamburger icon.
+Horizontal navigation in a translucent bar pinned to the top of the screen.
+Mobile (960px wide and narrower):
+Menu button.
 Slide-out menu.
 Every mobile navigation link should close the menu before navigation.
 Pattern:
-onclick="toggleMenu()"
+onclick="closeMenu(false)"
+The Menu button uses onclick="toggleMenu()"; the Close button and backdrop use onclick="closeMenu()".
 This behavior should remain consistent.
 ________________________________________
 4.17 Accessibility Considerations
@@ -2304,15 +2306,21 @@ ________________________________________
 6.5 Navigation System
 Current navigation is intentionally simple.
 Desktop:
-Traditional navigation bar.
+Traditional navigation bar, pinned to the top of the screen.
 Mobile:
 Slide-out menu.
 Primary function:
 toggleMenu()
+Supporting functions:
+openMenu()
+closeMenu(returnFocus)
 Responsibilities:
 Open menu.
 Close menu.
 Animate transitions.
+Move keyboard focus into the open menu, keep it there, and make the rest of the page inert.
+Close on Escape, the Close button, the backdrop, or a menu link.
+Return focus to the Menu button, except when a menu link is navigating.
 Future navigation should continue using this system.
 ________________________________________
 6.6 Booking Popup

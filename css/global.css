@@ -39,6 +39,10 @@
     --section-padding: 80px 8%;
     --card-padding: 35px;
 
+    /* Navigation bar */
+    --header-height: 123px;                    /* 96px logo + 24px padding + 3px accent rule */
+    --header-background: rgba(23,50,77,.8);    /* --color-primary at 80%, so the page shows through */
+
 }
 
 /* =========================
