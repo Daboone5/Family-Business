@@ -25,6 +25,10 @@
 
     font-size: 15px;
 
+    /* On a short page, takes up the spare space above it, so the footer
+       sits at the bottom of the window (see BODY in global.css). */
+    margin-top: auto;
+
 }
 
 .footer a {
