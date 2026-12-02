@@ -2158,7 +2158,7 @@ Several visual decisions have already been made and should remain consistent.
 These include:
 Heavy use of photography.
 Dark overlays.
-Clear glass navigation bar, slide-out menu and footer, with a dark halo behind their white text (the --glass-* tokens in css/global.css).
+Clear glass navigation bar, slide-out menu, footer, Marine Forecast panels and Live Music event cards, with a dark halo behind their white text (the --glass-* tokens in css/global.css).
 Rounded cards.
 Soft shadows.
 Orange call-to-action buttons.

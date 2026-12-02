@@ -51,21 +51,24 @@ body {
     gap: 25px;
 }
 
-/* Individual event card */
+/* Individual event card: clear glass, like the navigation bar and footer.
+   The sunset shows through, only blurred, inside the gold border, and the
+   text has the same dark halo. */
 .music-card {
     width: 80%;
     max-width: 1000px;
     min-height: 180px;
 
-    background: rgba(23,16,47,.9);
+    background: var(--glass-tint);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
     color: white;
+    text-shadow: var(--glass-text-halo);
 
     border: 2px solid #c89b3c;
     border-radius: 20px;
 
     padding: 25px;
-
-    box-shadow: 0 10px 25px rgba(0,0,0,.35);
 
     transition: all .3s ease;
 
@@ -80,6 +83,13 @@ body {
     border-color: #ffd700;
 
     box-shadow: 0 15px 35px rgba(255,215,0,.2);
+}
+
+/* Browsers that can't blur get a nearly solid card, so the text stays readable */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .music-card {
+        background: var(--glass-solid);
+    }
 }
 
 /* Band name */
