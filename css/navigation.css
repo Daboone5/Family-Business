@@ -70,6 +70,75 @@ html {
 }
 
 /* =========================
+   PAGE TITLE IN THE BAR
+   The Live Music and Marine Forecast pages show their title, and the line
+   under it, in the bar between the logo and the links. The text sits on top
+   of the glass, so it stays sharp. It sizes itself to the room between the
+   logo and the links (1cqi is 1% of the title box's width), up to 52px on
+   wide screens. Where that room is too small, responsive.css moves the
+   title to a second line in the bar.
+   ========================= */
+
+.navbar-title {
+
+    flex: 1 1 0;
+    min-width: 0;
+
+    /* Lets the text size itself to this box's width */
+    container-type: inline-size;
+
+    text-align: center;
+
+    /* On very wide screens the title moves to the middle of the page.
+       The links take 528px more room than the logo (676px against 148px),
+       so a left padding that grows to 528px, from 1830px wide to 2358px
+       and wider, centers it without making it smaller. */
+    padding-left: clamp(0px, 100vw - 1830px, 528px);
+
+}
+
+.navbar-title h1,
+.navbar-title p {
+
+    overflow: hidden;
+
+    /* Room for the dark halo inside the clipped box */
+    padding: 2px 8px;
+
+}
+
+/* One line, so the bar keeps its height. A title that doesn't fit ends
+   in "…" instead of running into the links. */
+.navbar-title h1 {
+
+    font-size: 24px;                          /* for browsers without cqi units */
+    font-size: clamp(17px, 5.4cqi, 52px);
+
+    line-height: 1.1;
+
+    white-space: nowrap;
+    text-overflow: ellipsis;
+
+}
+
+/* At most two lines, so the title and this line always fit beside the logo */
+.navbar-title p {
+
+    font-size: 15px;                          /* for browsers without cqi units */
+    font-size: clamp(13px, 2.1cqi, 20px);
+
+    line-height: 1.3;
+
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+
+    text-wrap: balance;
+
+}
+
+/* =========================
    DESKTOP NAVIGATION
    ========================= */
 

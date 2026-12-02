@@ -33,25 +33,15 @@ body {
 
 /* =========================
    MARINE PAGE HEADER
-   Compact dashboard-style page intro.
+   The page's topics, just below the navigation bar.
+   The page title is in the bar (navigation.css).
 ========================= */
 
 .marine-page-header {
     color: white;
     text-align: center;
-    /* Top padding keeps the title clear of the pinned navigation bar */
-    padding: calc(var(--header-height) + 56px) 8% 55px;
-}
-
-.marine-page-header h1 {
-    font-size: 52px;
-    margin-bottom: 15px;
-}
-
-.marine-page-header p {
-    font-size: 20px;
-    line-height: 1.5;
-    margin-bottom: 25px;
+    /* Top padding keeps the topics clear of the pinned navigation bar */
+    padding: calc(var(--header-height) + 32px) 8% 55px;
 }
 
 .marine-page-tags {

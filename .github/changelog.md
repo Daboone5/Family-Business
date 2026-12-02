@@ -50,3 +50,10 @@
 - Escape closes the menu, and the page behind it can't be reached while it is open
 - A menu link to a section of the same page moves keyboard focus to that section
 - Section links land below the pinned bar instead of underneath it
+
+## v1.3 – Page Titles in the Navigation Bar
+
+### Changed
+- The Live Music and Marine Forecast pages show their title, and the line under it, in the navigation bar, on top of the glass, so the title stays sharp and in view while you scroll
+- On wide screens the title keeps its full size and sits in the middle of the page; on smaller screens it shrinks to fit between the logo and the links
+- On phones and small laptops the title sits on a second line in the bar, without the line under it

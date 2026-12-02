@@ -421,6 +421,7 @@ Mobile navigation mirrors desktop functionality using a slide-out menu.
 Consistency between desktop and mobile navigation is a project requirement.
 Every page shares the same navigation bar, slide-out menu and footer.
 They are clear glass: each page's photo shows through them, only blurred.
+The Live Music and Marine Forecast pages also show their title in the bar, between the logo and the links. On phones and small laptops the title sits on a second line in the bar.
 ________________________________________
 2.6 Page Descriptions
 ________________________________________
@@ -1305,6 +1306,7 @@ To add the shared navigation and footer, copy their markup from an existing stan
 On standalone pages, links to homepage sections point to index.html#rooms, index.html#contact and so on.
 Mark the page's own link in both navigation lists with aria-current="page".
 Give the page a background photo that runs behind the whole page, so it shows through the clear glass bar and footer.
+To show the page's title in the bar, as livemusic.html and marine.html do, put a <div class="navbar-title"> holding the h1 and an optional short line under it between the logo and the desktop links. The title sizes itself to the room in the bar, and the bar and --header-height adjust on their own. Titles up to the Marine page's 34 characters fit at every screen width; a longer one would end in "…" on the narrowest phones.
 Future pages should feel like part of the same website rather than separate projects.
 ________________________________________
 4.16 Mobile Navigation
@@ -1673,6 +1675,7 @@ To add the shared navigation and footer, copy their markup from an existing stan
 On standalone pages, links to homepage sections point to index.html#rooms, index.html#contact and so on.
 Mark the page's own link in both navigation lists with aria-current="page".
 Give the page a background photo that runs behind the whole page, so it shows through the clear glass bar and footer.
+To show the page's title in the bar, as livemusic.html and marine.html do, put a <div class="navbar-title"> holding the h1 and an optional short line under it between the logo and the desktop links. The title sizes itself to the room in the bar, and the bar and --header-height adjust on their own. Titles up to the Marine page's 34 characters fit at every screen width; a longer one would end in "…" on the narrowest phones.
 Future pages should feel like part of the same website rather than separate projects.
 ________________________________________
 4.16 Mobile Navigation

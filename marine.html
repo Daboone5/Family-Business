@@ -30,13 +30,21 @@
     <!-- ========================= TOP NAVIGATION BAR =========================
          Clear glass bar pinned to the top of the screen, the same on every page.
          Desktop shows every link; at 960px and narrower the Menu button opens the
-         slide-out menu. js/navigation.js runs the menu. -->
+         slide-out menu. js/navigation.js runs the menu.
+         On this page the bar also shows the page title. -->
     <header class="navbar">
 
         <!-- Logo on the left side, returns to the homepage -->
         <a href="index.html" class="logo">
             <img src="images/logo.png" alt="MacRae's of Homosassa home" width="360" height="234">
         </a>
+
+        <!-- Page title, between the logo and the links. Where they leave too
+             little room for it, it moves to a second line in the bar. -->
+        <div class="navbar-title">
+            <h1>Marine Forecast & River Conditions</h1>
+            <p>Forecast for the mouth of the Homosassa River.</p>
+        </div>
 
         <!-- Desktop navigation links -->
         <nav class="desktop-nav" aria-label="Main">
@@ -87,15 +95,11 @@
 
     <!-- =========================
     MARINE PAGE HEADER
+    The page's topics, just below the navigation bar.
+    The page title is in the bar.
     ========================= -->
 
     <section class="marine-page-header">
-
-        <h1>Marine Forecast & River Conditions</h1>
-
-        <p>
-            Forecast for the mouth of the Homosassa River.
-        </p>
 
         <div class="marine-page-tags">
             <span>Current Conditions</span>

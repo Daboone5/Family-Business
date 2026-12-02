@@ -43,6 +43,60 @@
 }
 
 /* =========================
+   PAGE TITLE ON A SECOND LINE
+   On the Live Music and Marine Forecast pages the title sits in the bar
+   between the logo and the links (navigation.css). Phones (619px wide or
+   less) and small laptops (961px to 1249px) don't have room for it there,
+   so it moves to a second line in the bar, without the line under it.
+   The bar is taller there, and --header-height follows, so the page and
+   section links still start below it.
+   ========================= */
+
+@media (max-width: 619px), (min-width: 961px) and (max-width: 1249px) {
+
+    .navbar:has(.navbar-title) {
+        flex-wrap: wrap;
+        row-gap: 4px;
+    }
+
+    .navbar-title {
+        order: 1;           /* after the logo, the links and the Menu button */
+        flex-basis: 100%;
+    }
+
+    .navbar-title p {
+        display: none;
+    }
+
+}
+
+@media (max-width: 619px) {
+
+    html:has(.navbar-title) {
+        --header-height: 131px;     /* 99px bar + 4px gap + 28px title line */
+    }
+
+    .navbar-title h1 {
+        font-size: clamp(15px, 5.4cqi, 22px);
+        line-height: 24px;
+    }
+
+}
+
+@media (min-width: 961px) and (max-width: 1249px) {
+
+    html:has(.navbar-title) {
+        --header-height: 163px;     /* 123px bar + 4px gap + 36px title line */
+    }
+
+    .navbar-title h1 {
+        font-size: clamp(18px, 5.4cqi, 28px);
+        line-height: 32px;
+    }
+
+}
+
+/* =========================
    MOBILE RESPONSIVE STYLES
    Applies to phones and small tablets.
    ========================= */
@@ -122,14 +176,6 @@
        LIVE MUSIC
        ========================= */
 
-    .music-header h1 {
-        font-size: 40px;
-    }
-
-    .music-header p {
-        font-size: 18px;
-    }
-
     .upcoming-music h2 {
         font-size: 30px;
     }
@@ -170,17 +216,9 @@
        MARINE PAGE
        ========================= */
 
-    /* Top padding keeps the page title clear of the pinned navigation bar */
+    /* Top padding keeps the topics clear of the pinned navigation bar */
     .marine-page-header {
-        padding: calc(var(--header-height) + 40px) 6% 45px;
-    }
-
-    .marine-page-header h1 {
-        font-size: 38px;
-    }
-
-    .marine-page-header p {
-        font-size: 18px;
+        padding: calc(var(--header-height) + 24px) 6% 45px;
     }
 
     .marine-page-tags {
