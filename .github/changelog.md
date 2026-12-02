@@ -58,7 +58,7 @@
 - On wide screens the title keeps its full size and sits in the middle of the page; on smaller screens it shrinks to fit between the logo and the links
 - On phones and small laptops the title sits on a second line in the bar, without the line under it
 
-## Unreleased – Clear Panels and Event Cards
+## v1.4 – Clear Panels and Event Cards
 
 ### Changed
 - The Marine Forecast panels (Today's Outlook, 7-Day River Forecast, Tide Predictions and Live Radar) are clear glass, like the navigation bar and footer: the river chart shows through, only blurred, inside a hairline edge
