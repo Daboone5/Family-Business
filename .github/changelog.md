@@ -57,3 +57,13 @@
 - The Live Music and Marine Forecast pages show their title, and the line under it, in the navigation bar, on top of the glass, so the title stays sharp and in view while you scroll
 - On wide screens the title keeps its full size and sits in the middle of the page; on smaller screens it shrinks to fit between the logo and the links
 - On phones and small laptops the title sits on a second line in the bar, without the line under it
+
+## v1.4 – Clear Panels and Event Cards
+
+### Changed
+- The Marine Forecast panels (Today's Outlook, 7-Day River Forecast, Tide Predictions and Live Radar) are clear glass, like the navigation bar and footer: the river chart shows through, only blurred, inside a hairline edge
+- The Live Music event cards are clear glass too: the sunset shows through, only blurred, inside the gold border
+- The text on the panels and cards has the same dark halo as the bar, so it stays readable
+- The sunrise and sunset box and the tide chart are light, see-through boxes instead of dark ones
+- The panels and cards no longer have drop shadows; the gold glow when you point at an event card stays
+- Browsers that can't blur show nearly solid panels and cards, so the text stays readable
