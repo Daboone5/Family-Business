@@ -115,3 +115,16 @@
 
 ### Fixed
 - On iPhones and iPads the Menu page's photo now stays put behind the page as you scroll, as it does on other phones and computers. Safari ignores the setting the page used for this, so it stretched the photo over the whole page, blurred and blocky, with the bright part of the sunset behind the middle of the menu
+
+## Unreleased – About Us Page
+
+### Added
+- A new About Us page tells MacRae's history as a timeline, oldest first: 1882, the 1910s, 1919, 1932, 1952, 1993 and today, each on a clear glass card along a gold line
+- An old photo of the J.A. MacRae store sits behind the page and stays put as you scroll, on iPhones too
+- The page has its own title, description and sharing preview, and is listed in the sitemap
+
+### Changed
+- Every page's navigation bar and slide-out menu has an About Us link, just left of Contact
+- From 961 to 1023px wide, the bar's seven links sit a little closer together, so they still fit
+- On the Live Music and Marine Forecast pages, the title moves to its own line in the bar up to 1346px wide (it was 1249px), so it keeps the same room beside the extra link
+- On phones held sideways, the slide-out menu's links sit a little closer together, so all seven, Contact included, fit without scrolling the menu

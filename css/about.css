@@ -1,0 +1,281 @@
+/* =========================
+   ABOUT PAGE BACKGROUND
+   The old photo of the J.A. MacRae store stays put behind the page as you
+   scroll, so it shows through the clear glass navigation bar, timeline
+   cards and footer. Like the Menu page's photo, it sits on its own layer
+   pinned to the screen instead of using background-attachment: fixed,
+   which Safari on iPhones and iPads ignores. The layer is as tall as the
+   screen with the browser's toolbar hidden (100vh), so the photo doesn't
+   jump as the toolbar slides in and out.
+   The photo is pale, so it is shaded more than the other pages' photos,
+   to keep the white text readable. The dark brown under it shows while
+   the photo loads. On phones the photo is cropped a little left of
+   center, to keep the store's sign and front door in view.
+   ========================= */
+
+body::before {
+    content: "";
+
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: -1;
+
+    width: 100%;
+    height: 100vh;
+
+    background:
+        linear-gradient(
+            rgba(0,0,0,.55),
+            rgba(0,0,0,.55)
+        ),
+        url("../images/ja-macrae-store.jpg");
+
+    background-color: #2a2118;
+
+    background-size: cover;
+    background-position: 30% 45%;
+    background-repeat: no-repeat;
+}
+
+/* =========================
+   ABOUT PAGE
+   Transparent, so the photo shows. Top padding keeps the introduction
+   clear of the pinned navigation bar, which holds the page title.
+   ========================= */
+
+.about-page {
+    padding: calc(var(--header-height) + 40px) 6% 80px;
+}
+
+/* =========================
+   INTRODUCTION
+   White text straight on the photo, with the same dark halo as the glass.
+   ========================= */
+
+.about-intro {
+    max-width: 760px;
+    margin: 0 auto 50px;
+
+    color: white;
+    text-shadow: var(--glass-text-halo);
+
+    text-align: center;
+
+    font-size: 21px;
+    line-height: 1.6;
+}
+
+/* =========================
+   HISTORY TIMELINE
+   One clear glass card per date, oldest first, hanging from a gold line
+   on the left, with an orange dot beside each date.
+   --line-x is the middle of the line, measured from the list's left
+   edge; --rail is the room left of the cards for the line and the dots;
+   --date-mid is how far the middle of a date sits below the top of its
+   card (border, top padding and half the date's line height).
+   ========================= */
+
+.timeline {
+    --line-x: 20px;
+    --rail: 56px;
+    --dot: 18px;
+    --gap: 28px;
+    --date-mid: 37px;
+
+    max-width: 880px;
+    margin: 0 auto;
+    padding-left: var(--rail);
+
+    list-style: none;
+}
+
+.timeline-entry {
+    position: relative;
+}
+
+.timeline-entry + .timeline-entry {
+    margin-top: var(--gap);
+}
+
+/* An orange dot on the line, level with the date. It sits above the line. */
+.timeline-entry::before {
+    content: "";
+    box-sizing: border-box;
+
+    position: absolute;
+    top: calc(var(--date-mid) - var(--dot) / 2);
+    left: calc(var(--line-x) - var(--rail) - var(--dot) / 2);
+    z-index: 1;
+
+    width: var(--dot);
+    height: var(--dot);
+
+    background: var(--color-accent);
+    border: 3px solid var(--color-dark);
+    border-radius: 50%;
+
+    box-shadow: 0 0 0 2px var(--color-gold), 0 0 8px rgba(0,0,0,.7);
+}
+
+/* The gold line, from each dot down to the next one. Cards differ in
+   height, so each date draws its own piece. The last date has none. */
+.timeline-entry:not(:last-child)::after {
+    content: "";
+    box-sizing: border-box;
+
+    position: absolute;
+    top: var(--date-mid);
+    left: calc(var(--line-x) - var(--rail) - 1.5px);
+
+    width: 3px;
+    height: calc(100% + var(--gap));
+
+    background: var(--color-gold);
+
+    box-shadow: 0 0 6px rgba(0,0,0,.6);
+}
+
+/* =========================
+   TIMELINE CARD
+   Clear glass, like the Live Music cards and the Marine Forecast panels:
+   the photo shows through, only blurred, inside a hairline edge, and the
+   white text has the same dark halo.
+   ========================= */
+
+.timeline-card {
+    background: var(--glass-tint);
+
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+
+    color: white;
+    text-shadow: var(--glass-text-halo);
+
+    border: 1px solid var(--glass-edge);
+    border-radius: 20px;
+
+    /* 1px border + 16px + half the 40px date = --date-mid */
+    padding: 16px 30px 26px;
+}
+
+/* Browsers that can't blur get a nearly solid card, so the text stays readable */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .timeline-card {
+        background: var(--glass-solid);
+    }
+}
+
+/* The date and the title share the card's h2, so the heading reads
+   "1882 The Homosassa Inn". The gold rule under it matches the Menu cards. */
+.timeline-card h2 {
+    margin-bottom: 14px;
+    padding-bottom: 12px;
+
+    border-bottom: 2px solid var(--color-gold);
+}
+
+/* Orange, like the Marine Forecast panel titles. Its middle is level
+   with the dot (--date-mid). */
+.timeline-date {
+    display: block;
+
+    color: var(--color-accent);
+
+    font-size: 40px;
+    line-height: 40px;
+    letter-spacing: .5px;
+}
+
+.timeline-title {
+    display: block;
+
+    margin-top: 8px;
+
+    font-size: 24px;
+    line-height: 1.25;
+}
+
+.timeline-card p {
+    font-size: 18px;
+    line-height: 1.6;
+}
+
+/* Links stay white, so they read as well as the text around them, with
+   an orange underline like the navigation links. */
+.timeline-card a {
+    color: white;
+
+    text-decoration: underline;
+    text-decoration-color: var(--color-accent);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+}
+
+.timeline-card a:hover {
+    text-decoration-thickness: 3px;
+}
+
+/* The same warm focus ring as the navigation links */
+.timeline-card a:focus-visible,
+.about-back .button:focus-visible {
+    outline: 3px solid var(--color-accent);
+    outline-offset: 2px;
+
+    box-shadow: 0 0 0 7px rgba(11,26,41,.9);
+}
+
+/* =========================
+   BACK BUTTON
+   ========================= */
+
+.about-back {
+    margin-top: 50px;
+
+    text-align: center;
+}
+
+/* =========================
+   PHONES AND SMALL TABLETS
+   A narrower rail, so the cards keep as much of the width as they can.
+   ========================= */
+
+@media (max-width: 768px) {
+
+    .about-page {
+        padding: calc(var(--header-height) + 28px) 5% 60px;
+    }
+
+    .about-intro {
+        margin-bottom: 36px;
+
+        font-size: 18px;
+    }
+
+    .timeline {
+        --line-x: 11px;
+        --rail: 32px;
+        --dot: 16px;
+        --gap: 22px;
+        --date-mid: 33px;
+    }
+
+    /* 1px border + 15px + half the 34px date = --date-mid */
+    .timeline-card {
+        padding: 15px 20px 22px;
+    }
+
+    .timeline-date {
+        font-size: 34px;
+        line-height: 34px;
+    }
+
+    .timeline-title {
+        font-size: 21px;
+    }
+
+    .timeline-card p {
+        font-size: 17px;
+    }
+
+}
