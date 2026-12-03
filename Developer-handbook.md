@@ -2173,7 +2173,7 @@ Several visual decisions have already been made and should remain consistent.
 These include:
 Heavy use of photography.
 Dark overlays.
-Clear glass navigation bar, slide-out menu, footer, Marine Forecast panels and Live Music event cards, with a dark halo behind their white text (the --glass-* tokens in css/global.css).
+Clear glass navigation bar, slide-out menu, footer, Marine Forecast panels, Live Music event cards and homepage contact card, with a dark halo behind their white text (the --glass-* tokens in css/global.css).
 Rounded cards.
 Soft shadows.
 Orange call-to-action buttons.
@@ -3531,6 +3531,7 @@ Current content includes:
 •	Phone number 
 •	Contact button 
 Desktop users are guided here after selecting Call Now.
+It is clear glass, like the Marine Forecast panels and Live Music cards: the river chart shows through, only blurred, inside a hairline edge, with white text and a dark halo, an orange title and orange buttons (css/map-contact.css).
 The Contact Card should remain the central location for business contact information.
 ________________________________________
 10.11 Weather Card

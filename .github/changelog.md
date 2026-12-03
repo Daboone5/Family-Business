@@ -88,12 +88,17 @@
 ### Accessibility
 - Each show's name is now a second-level heading, directly under the page title, so the page's headings still go in order
 
-## Unreleased – Hero Photo Carousel
+## Unreleased – Hero Photo Carousel and Clear Contact Card
 
 ### Added
 - The homepage's main photo is now a carousel: the aerial view of the waterfront, then five new photos of the motel, its porches and the boat rentals shop, each showing for 6 seconds and fading into the next
 - A small clear glass bar at the bottom right of the photo has back and forward arrows and a pause button; it stays the same size however many photos there are, and the photo holds while the mouse is over it
 - Only the first photo loads with the page; each of the others loads just before it shows
+
+### Changed
+- The Contact Us card on the homepage is clear glass, like the Marine Forecast panels and Live Music cards: the river chart shows through, only blurred, inside a hairline edge
+- Its text is white with the same dark halo, its title is orange like the Marine Forecast panel titles, and its orange buttons are unchanged
+- The card no longer has a drop shadow; the orange glow after Call Now leads to it stays
 
 ### Accessibility
 - The photos stop changing once keyboard focus reaches the arrows or the pause button, until Play is pressed
