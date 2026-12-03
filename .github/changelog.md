@@ -104,3 +104,14 @@
 - The photos stop changing once keyboard focus reaches the arrows or the pause button, until Play is pressed
 - Visitors whose device asks for reduced motion or for saving data see the first photo, and can press Play or use the arrows
 - The photos don't change while the top of the page is scrolled out of view or the tab is in the background
+
+## v1.9 – Clear Menu Cards on Phones
+
+### Changed
+- On phones and tablets, the Menu page's cards (Appetizers, Wings and the rest) are clear glass, like the Marine Forecast panels, the Live Music cards and the homepage contact card: the pavers photo shows through, only blurred, inside a hairline edge
+- Their text is white with the same dark halo, and each card's title is orange, with its gold underline unchanged
+- The cards no longer have a drop shadow
+- On computers the page is unchanged: it still shows the printed menu's two pages
+
+### Fixed
+- On iPhones and iPads the Menu page's photo now stays put behind the page as you scroll, as it does on other phones and computers. Safari ignores the setting the page used for this, so it stretched the photo over the whole page, blurred and blocky, with the bright part of the sunset behind the middle of the menu

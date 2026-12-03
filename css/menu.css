@@ -2,13 +2,29 @@
    MENU PAGE BACKGROUND
    The pavers photo stays put behind the page as you scroll, as on the
    Marine and Live Music pages, so it shows through the clear glass
-   navigation bar and footer. The photo is small, and fixing it to the
-   screen keeps it from being stretched over the whole long page.
+   navigation bar, menu cards and footer. The photo is small, and fixing
+   it to the screen keeps it from being stretched over the whole long page.
+   It sits on its own layer pinned to the screen instead of using
+   background-attachment: fixed, which Safari on iPhones and iPads
+   ignores: there the photo was stretched over the whole page, and the
+   bright part of the sunset ended up behind the middle of the menu.
+   The layer is as tall as the screen with the browser's toolbar hidden
+   (100vh), so the photo doesn't jump as the toolbar slides in and out.
    The shading is a little darker near the top of the screen, where
    the bar and the white title sit.
    ========================= */
 
-body {
+body::before {
+    content: "";
+
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: -1;
+
+    width: 100%;
+    height: 100vh;
+
     background:
         linear-gradient(
             rgba(0,0,0,.5),
@@ -19,7 +35,6 @@ body {
     background-size: cover;
     background-position: bottom;
     background-repeat: no-repeat;
-    background-attachment: fixed;
 }
 
 /* =========================
@@ -104,33 +119,43 @@ body {
 
 /* =========================
    MOBILE MENU CATEGORY CARD
+   Clear glass, like the Marine Forecast panels, the Live Music cards and
+   the homepage contact card: the pavers photo shows through, only blurred,
+   inside a hairline edge, and the white text has the same dark halo.
    ========================= */
 
 .menu-category {
-    background: rgba(255,255,255,.88);
+    background: var(--glass-tint);
 
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
+
+    color: white;
+    text-shadow: var(--glass-text-halo);
 
     padding: 30px;
 
     border-radius: 20px;
 
-    border: 1px solid rgba(255,255,255,.35);
+    border: 1px solid var(--glass-edge);
 
-    box-shadow: 0 12px 30px rgba(0,0,0,.25);
+    transition: transform .3s ease;
+}
 
-    transition: all .3s ease;
+/* Browsers that can't blur get a nearly solid card, so the text stays readable */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .menu-category {
+        background: var(--glass-solid);
+    }
 }
 
 .menu-category:hover {
     transform: translateY(-3px);
-
-    box-shadow: 0 16px 35px rgba(0,0,0,.3);
 }
 
+/* Orange, like the Marine Forecast panel titles and the contact card's title */
 .menu-category h2 {
-    color: #0b3d3f;
+    color: var(--color-accent);
 
     font-size: 30px;
 

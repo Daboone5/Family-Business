@@ -43,12 +43,12 @@
     --header-height: 123px;                    /* 96px logo + 24px padding + 3px accent rule */
 
     /* Clear glass: the navigation bar, slide-out menu and footer on every page,
-       the Marine Forecast panels, the Live Music event cards, and the homepage's
-       contact card and hero photo controls.
+       the Marine Forecast panels, the Live Music event cards, the homepage's
+       contact card and hero photo controls, and the Menu page's cards on phones.
        This is the original slide-out menu's glass: the photo behind shows
        through, only blurred. Each of them also uses backdrop-filter: blur(8px),
        written out in navigation.css, footer.css, marine.css, livemusic.css,
-       map-contact.css and homepage.css (keep them in step).
+       map-contact.css, homepage.css and menu.css (keep them in step).
        White text on the glass gets a dark halo, so it stays readable when
        something light, like a bright sky in a photo, passes behind it. */
     --glass-tint: rgba(23,16,47,.15);          /* --color-dark at 15% */

@@ -443,6 +443,8 @@ menu.html
 Purpose:
 Restaurant menu.
 Should remain lightweight.
+On computers the page shows the printed menu's two pages; on phones and tablets (768px wide or less) it shows the menu as text, one clear glass card per category (css/menu.css).
+The pavers photo behind the page sits on a layer pinned to the screen (body::before in css/menu.css), so it also stays put on iPhones and iPads, where Safari ignores background-attachment: fixed.
 Future enhancements may include:
 •	Seasonal menus 
 •	Daily specials 
@@ -2173,7 +2175,7 @@ Several visual decisions have already been made and should remain consistent.
 These include:
 Heavy use of photography.
 Dark overlays.
-Clear glass navigation bar, slide-out menu, footer, Marine Forecast panels, Live Music event cards and homepage contact card, with a dark halo behind their white text (the --glass-* tokens in css/global.css).
+Clear glass navigation bar, slide-out menu, footer, Marine Forecast panels, Live Music event cards, homepage contact card and the Menu page's cards on phones, with a dark halo behind their white text (the --glass-* tokens in css/global.css).
 Rounded cards.
 Soft shadows.
 Orange call-to-action buttons.
@@ -3896,6 +3898,7 @@ Minimum browsers:
 •	Safari 
 •	Firefox 
 Primary development currently occurs using Chrome.
+Safari on iPhones and iPads ignores background-attachment: fixed. The photo scrolls with the page instead and, with background-size: cover, is stretched over the whole page. Check pages with a fixed photo on an iPhone, not just in a desktop browser's phone view. The Menu page pins its photo on a fixed layer instead (body::before in css/menu.css). The Marine and Live Music pages and the homepage's chart section still use background-attachment: fixed.
 ________________________________________
 11.15 Console Testing
 Before deployment:
