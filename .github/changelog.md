@@ -119,7 +119,8 @@
 ## Unreleased – About Us Page
 
 ### Added
-- A new About Us page tells MacRae's history as a timeline, oldest first: 1882, the 1910s, 1919, 1932, 1952, 1993 and today, each on a clear glass card along a gold line
+- A new About Us page, titled "About MacRae's of Homosassa", tells MacRae's history as a timeline, oldest first: 1882, 1917, 1919, 1932, the 1950s, the 1960s, 1993, 2010 and today, each on a clear glass card along a gold line
+- Its facts come from the Citrus County Chronicle's "Dynasty in paradise" (2017) and the History & Facts page on homosassaflorida.com
 - An old photo of the J.A. MacRae store sits behind the page and stays put as you scroll, on iPhones too
 - The page has its own title, description and sharing preview, and is listed in the sitemap
 

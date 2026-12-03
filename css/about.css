@@ -167,12 +167,27 @@ body::before {
 }
 
 /* The date and the title share the card's h2, so the heading reads
-   "1882 The Homosassa Inn". The gold rule under it matches the Menu cards. */
+   "1917 J.A. MacRae's General Store". The gold rule under it matches the
+   Menu cards. */
 .timeline-card h2 {
     margin-bottom: 14px;
     padding-bottom: 12px;
 
     border-bottom: 2px solid var(--color-gold);
+}
+
+/* A card with only a date and a title (1882) ends at the title, without
+   the gold rule, and has the same padding below the title as above the
+   date. */
+.timeline-card h2:last-child {
+    margin-bottom: 0;
+    padding-bottom: 0;
+
+    border-bottom: 0;
+}
+
+.timeline-card:has(> h2:last-child) {
+    padding-bottom: 16px;
 }
 
 /* Orange, like the Marine Forecast panel titles. Its middle is level
@@ -263,6 +278,10 @@ body::before {
     /* 1px border + 15px + half the 34px date = --date-mid */
     .timeline-card {
         padding: 15px 20px 22px;
+    }
+
+    .timeline-card:has(> h2:last-child) {
+        padding-bottom: 15px;
     }
 
     .timeline-date {

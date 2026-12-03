@@ -468,7 +468,7 @@ Contains:
 •	A short introduction 
 •	One clear glass card per date, on a gold line with an orange dot beside each date (css/about.css) 
 •	A "Today" card linking to the rooms, pontoon rentals, menu and live music 
-To add a date, copy one <li class="timeline-entry"> in about.html and keep the list in date order. Each card's heading is an h2 that starts with the date. The dates come from the owner, so check any change with them.
+To add a date, copy one <li class="timeline-entry"> in about.html and keep the list in date order. Each card's heading is an h2 that starts with the date. A card can be just a date and a title, as 1882's is; the gold rule under the title then drops away. The facts come from sources the owner chose, the Citrus County Chronicle's "Dynasty in paradise" (March 25, 2017) and the History & Facts page on homosassaflorida.com, so check any change with the owner.
 The background is an old photo of the J.A. MacRae store (images/ja-macrae-store.jpg). It is only 710×540, so a sharper scan can replace it under the same name. It sits on a layer pinned to the screen (body::before in css/about.css), shaded more than the other pages' photos because it is pale.
 ________________________________________
 marine.html
