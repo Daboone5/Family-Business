@@ -74,7 +74,7 @@
 - On a page shorter than the window, like Marine Forecast with its panels closed or Live Music on a large screen, the footer sits at the bottom of the window instead of partway up with the background showing below it
 - Longer pages are unchanged: the footer comes after the content, at the end of the page
 
-## Unreleased – New Pontoon Rentals Photo
+## v1.6 – New Pontoon Rentals Photo
 
 ### Changed
 - The Pontoon Rentals section on the homepage shows the same view of the store and fuel dock at sunset, with the people edited out
