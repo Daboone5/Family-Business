@@ -443,6 +443,7 @@ menu.html
 Purpose:
 Restaurant menu.
 Should remain lightweight.
+On computers the page shows the printed menu's two pages; on phones and tablets (768px wide or less) it shows the menu as text, one clear glass card per category (css/menu.css).
 Future enhancements may include:
 •	Seasonal menus 
 •	Daily specials 
@@ -2173,7 +2174,7 @@ Several visual decisions have already been made and should remain consistent.
 These include:
 Heavy use of photography.
 Dark overlays.
-Clear glass navigation bar, slide-out menu, footer, Marine Forecast panels, Live Music event cards and homepage contact card, with a dark halo behind their white text (the --glass-* tokens in css/global.css).
+Clear glass navigation bar, slide-out menu, footer, Marine Forecast panels, Live Music event cards, homepage contact card and the Menu page's cards on phones, with a dark halo behind their white text (the --glass-* tokens in css/global.css).
 Rounded cards.
 Soft shadows.
 Orange call-to-action buttons.
