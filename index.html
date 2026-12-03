@@ -191,9 +191,25 @@
 
 </div>
 
-<!-- ========================= HERO SECTION First thing visitors see ========================= -->
+<!-- ========================= HERO SECTION First thing visitors see =========================
+     A carousel of photos fills the hero behind the text (js/hero-photos.js):
+     the photos take turns every 6 seconds, fading from one to the next. -->
     <section class="hero">
-       
+
+        <!-- The photos, in the order they show. The first, the aerial view of the
+             waterfront, loads with the page (homepage.css); the script loads each
+             of the others shortly before it shows. data-position says which part
+             of a photo to keep when the screen crops it. The photos are
+             decorative, so screen readers skip them. -->
+        <div class="hero-photos" aria-hidden="true">
+            <div class="hero-photo is-current" data-photo="images/waterfront.jpg"></div>
+            <div class="hero-photo" data-photo="images/hero-motel-front.jpg" data-position="75% center"></div>
+            <div class="hero-photo" data-photo="images/hero-porch-palms.jpg" data-position="65% center"></div>
+            <div class="hero-photo" data-photo="images/hero-boat-rentals.jpg" data-position="70% bottom"></div>
+            <div class="hero-photo" data-photo="images/hero-motel-lawn.jpg" data-position="center 30%"></div>
+            <div class="hero-photo" data-photo="images/hero-porch-view.jpg" data-position="60% center"></div>
+        </div>
+
         <!-- Container used to position and style hero text -->
         <div class="hero-content">
 
@@ -207,6 +223,17 @@
             </p>
 
         </div>
+
+        <!-- Carousel controls: a pause/play button, then a dot for each photo
+             (the script adds the dots). Hidden until the script runs; without
+             it, the first photo stays. -->
+        <div class="hero-photo-controls" role="group" aria-label="Photos" hidden>
+            <button type="button" class="hero-photo-pause" aria-label="Pause the photos">
+                <svg class="icon-pause" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><rect x="3" y="2" width="3.5" height="12" rx="1"/><rect x="9.5" y="2" width="3.5" height="12" rx="1"/></svg>
+                <svg class="icon-play" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M4.5 2.5v11l9-5.5z"/></svg>
+            </button>
+        </div>
+
     </section>
 
 <!-- ========================= ROOMS SECTION Highlights lodging accommodations Uses a full-width background image similar to the hero section ========================= -->
@@ -462,10 +489,13 @@ BOOKING COMING SOON POPUP
 
 <!-- =========================
 PAGE JAVASCRIPT
-The slide-out menu is run by js/navigation.js, shared by every page.
+The slide-out menu is run by js/navigation.js, shared by every page, and
+the hero's photo carousel by js/hero-photos.js.
 ========================= -->
 
 <script src="js/navigation.js"></script>
+
+<script src="js/hero-photos.js"></script>
 
 <script>
     /* =========================

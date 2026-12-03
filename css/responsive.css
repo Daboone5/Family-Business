@@ -315,8 +315,13 @@
 
 @media (max-width: 960px) and (max-height: 500px) {
 
+    /* Leaves room under the text for the photo controls */
     .hero {
-        padding-bottom: 30px;
+        padding-bottom: 62px;
+    }
+
+    .hero-photo-controls {
+        bottom: 14px;
     }
 
     .hero-content {
