@@ -1197,9 +1197,9 @@ Characteristics:
 The hero establishes the visual identity of the website.
 Hero photos:
 •	The photos are listed in the hero section of index.html, in the order they show. js/hero-photos.js shows each for 6 seconds, then fades to the next one over 1.5 seconds (SHOW_FOR and FADE at the top of the script; the fade is also set in css/homepage.css). 
-•	To add a photo, save it in images/ as a JPEG about 2400 pixels wide, and add a line like the others to index.html with its file name in data-photo. data-position says which part of the photo to keep when the screen crops it: "70% center", for example, keeps more of the right side. To remove a photo, remove its line. The dots follow the list. 
+•	To add a photo, save it in images/ as a JPEG about 2400 pixels wide, and add a line like the others to index.html with its file name in data-photo. data-position says which part of the photo to keep when the screen crops it: "70% center", for example, keeps more of the right side. To remove a photo, remove its line. The controls stay the same size however many photos there are. 
 •	The first photo loads with the page, so its file name is in css/homepage.css too (.hero-photo:first-child); change both together. 
-•	The controls at the bottom of the hero pause the photos or pick one. The photos also hold while the mouse is over the controls, once keyboard focus reaches them, and while the hero is out of view; they start paused for visitors whose device asks for reduced motion or for saving data. 
+•	The controls at the bottom right of the hero step back and forth through the photos, or pause them. The photos also hold while the mouse is over the controls, once keyboard focus reaches them, and while the hero is out of view; they start paused for visitors whose device asks for reduced motion or for saving data. 
 ________________________________________
 4.8 Content Sections
 Each homepage section functions independently.
@@ -1572,9 +1572,9 @@ Characteristics:
 The hero establishes the visual identity of the website.
 Hero photos:
 •	The photos are listed in the hero section of index.html, in the order they show. js/hero-photos.js shows each for 6 seconds, then fades to the next one over 1.5 seconds (SHOW_FOR and FADE at the top of the script; the fade is also set in css/homepage.css). 
-•	To add a photo, save it in images/ as a JPEG about 2400 pixels wide, and add a line like the others to index.html with its file name in data-photo. data-position says which part of the photo to keep when the screen crops it: "70% center", for example, keeps more of the right side. To remove a photo, remove its line. The dots follow the list. 
+•	To add a photo, save it in images/ as a JPEG about 2400 pixels wide, and add a line like the others to index.html with its file name in data-photo. data-position says which part of the photo to keep when the screen crops it: "70% center", for example, keeps more of the right side. To remove a photo, remove its line. The controls stay the same size however many photos there are. 
 •	The first photo loads with the page, so its file name is in css/homepage.css too (.hero-photo:first-child); change both together. 
-•	The controls at the bottom of the hero pause the photos or pick one. The photos also hold while the mouse is over the controls, once keyboard focus reaches them, and while the hero is out of view; they start paused for visitors whose device asks for reduced motion or for saving data. 
+•	The controls at the bottom right of the hero step back and forth through the photos, or pause them. The photos also hold while the mouse is over the controls, once keyboard focus reaches them, and while the hero is out of view; they start paused for visitors whose device asks for reduced motion or for saving data. 
 ________________________________________
 4.8 Content Sections
 Each homepage section functions independently.

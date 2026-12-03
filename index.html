@@ -224,13 +224,18 @@
 
         </div>
 
-        <!-- Carousel controls: a pause/play button, then a dot for each photo
-             (the script adds the dots). Hidden until the script runs; without
-             it, the first photo stays. -->
+        <!-- Carousel controls: back, pause/play and forward. Hidden until the
+             script runs; without it, the first photo stays. -->
         <div class="hero-photo-controls" role="group" aria-label="Photos" hidden>
+            <button type="button" class="hero-photo-previous" aria-label="Previous photo">
+                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M10.5 3 5.5 8l5 5"/></svg>
+            </button>
             <button type="button" class="hero-photo-pause" aria-label="Pause the photos">
                 <svg class="icon-pause" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><rect x="3" y="2" width="3.5" height="12" rx="1"/><rect x="9.5" y="2" width="3.5" height="12" rx="1"/></svg>
                 <svg class="icon-play" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M4.5 2.5v11l9-5.5z"/></svg>
+            </button>
+            <button type="button" class="hero-photo-next" aria-label="Next photo">
+                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M5.5 3l5 5-5 5"/></svg>
             </button>
         </div>
 

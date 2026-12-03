@@ -120,6 +120,11 @@
         padding-top: calc(var(--header-height) + 16px);
     }
 
+    /* The photo controls line up with the text's wider margin */
+    .hero-photo-controls {
+        right: 6%;
+    }
+
     .hero-content {
         padding-bottom: 60px;
     }
@@ -317,7 +322,7 @@
 
     /* Leaves room under the text for the photo controls */
     .hero {
-        padding-bottom: 62px;
+        padding-bottom: 66px;
     }
 
     .hero-photo-controls {

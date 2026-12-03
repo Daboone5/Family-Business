@@ -76,25 +76,24 @@
 
 /* Visitors who ask for less motion see a chosen photo straight away */
 @media (prefers-reduced-motion: reduce) {
-    .hero-photo,
-    .hero-photo-dot::before {
+    .hero-photo {
         transition: none;
     }
 }
 
-/* Carousel controls: a small clear glass pill at the bottom of the hero, with
-   a pause/play button and a dot for each photo */
+/* Carousel controls: a small clear glass pill at the bottom right of the hero,
+   in line with the text's margin, with back, pause/play and forward buttons.
+   It stays the same size however many photos there are. */
 .hero-photo-controls {
     position: absolute;
-    left: 50%;
+    right: 4%;
     bottom: 24px;
-    transform: translateX(-50%);
 
     display: flex;
     align-items: center;
     gap: 2px;
 
-    padding: 4px 8px;
+    padding: 4px;
 
     background: var(--glass-tint);
     -webkit-backdrop-filter: blur(8px);
@@ -107,10 +106,10 @@
     display: none;
 }
 
-/* Buttons are 28px square, so they're easy to tap */
+/* Buttons are 32px circles, so they're easy to tap */
 .hero-photo-controls button {
-    width: 28px;
-    height: 28px;
+    width: 32px;
+    height: 32px;
 
     display: grid;
     place-items: center;
@@ -125,9 +124,26 @@
     cursor: pointer;
 }
 
+.hero-photo-controls button:hover {
+    background: rgba(255,255,255,.15);
+}
+
+.hero-photo-controls svg {
+    filter: drop-shadow(0 0 2px rgba(0,0,0,.9));
+}
+
+/* Pause and play are filled shapes; the arrows are lines */
 .hero-photo-pause svg {
     fill: currentColor;
-    filter: drop-shadow(0 0 2px rgba(0,0,0,.9));
+}
+
+.hero-photo-previous svg,
+.hero-photo-next svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
 }
 
 .hero-photo-pause .icon-play,
@@ -137,29 +153,6 @@
 
 .hero-photo-pause.is-paused .icon-play {
     display: block;
-}
-
-/* Each dot is drawn inside its button; the current photo's dot is longer */
-.hero-photo-dot::before {
-    content: "";
-
-    width: 9px;
-    height: 9px;
-    border-radius: 999px;
-
-    background: rgba(255,255,255,.6);
-    box-shadow: 0 0 2px rgba(0,0,0,.9);
-
-    transition: width .3s ease, background-color .3s ease;
-}
-
-.hero-photo-dot:hover::before {
-    background: rgba(255,255,255,.85);
-}
-
-.hero-photo-dot[aria-current="true"]::before {
-    width: 20px;
-    background: white;
 }
 
 /* Keyboard focus: the same ring as the navigation bar */

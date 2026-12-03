@@ -92,10 +92,10 @@
 
 ### Added
 - The homepage's main photo is now a carousel: the aerial view of the waterfront, then five new photos of the motel, its porches and the boat rentals shop, each showing for 6 seconds and fading into the next
-- A small clear glass bar at the bottom of the photo has a pause button and a dot for each photo, to stop the photos or pick one; the photo holds while the mouse is over the bar
+- A small clear glass bar at the bottom right of the photo has back and forward arrows and a pause button; it stays the same size however many photos there are, and the photo holds while the mouse is over it
 - Only the first photo loads with the page; each of the others loads just before it shows
 
 ### Accessibility
-- The photos stop changing once keyboard focus reaches the pause button or the dots, until Play is pressed
-- Visitors whose device asks for reduced motion or for saving data see the first photo, and can press Play or pick a photo
+- The photos stop changing once keyboard focus reaches the arrows or the pause button, until Play is pressed
+- Visitors whose device asks for reduced motion or for saving data see the first photo, and can press Play or use the arrows
 - The photos don't change while the top of the page is scrolled out of view or the tab is in the background
