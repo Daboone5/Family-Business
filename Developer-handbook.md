@@ -444,6 +444,7 @@ Purpose:
 Restaurant menu.
 Should remain lightweight.
 On computers the page shows the printed menu's two pages; on phones and tablets (768px wide or less) it shows the menu as text, one clear glass card per category (css/menu.css).
+The pavers photo behind the page sits on a layer pinned to the screen (body::before in css/menu.css), so it also stays put on iPhones and iPads, where Safari ignores background-attachment: fixed.
 Future enhancements may include:
 •	Seasonal menus 
 •	Daily specials 
@@ -3897,6 +3898,7 @@ Minimum browsers:
 •	Safari 
 •	Firefox 
 Primary development currently occurs using Chrome.
+Safari on iPhones and iPads ignores background-attachment: fixed. The photo scrolls with the page instead and, with background-size: cover, is stretched over the whole page. Check pages with a fixed photo on an iPhone, not just in a desktop browser's phone view. The Menu page pins its photo on a fixed layer instead (body::before in css/menu.css). The Marine and Live Music pages and the homepage's chart section still use background-attachment: fixed.
 ________________________________________
 11.15 Console Testing
 Before deployment:

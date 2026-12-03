@@ -112,3 +112,6 @@
 - Their text is white with the same dark halo, and each card's title is orange, with its gold underline unchanged
 - The cards no longer have a drop shadow
 - On computers the page is unchanged: it still shows the printed menu's two pages
+
+### Fixed
+- On iPhones and iPads the Menu page's photo now stays put behind the page as you scroll, as it does on other phones and computers. Safari ignores the setting the page used for this, so it stretched the photo over the whole page, blurred and blocky, with the bright part of the sunset behind the middle of the menu
