@@ -25,21 +25,13 @@ body {
    ========================= */
 
 /* Transparent: the page background supplies the sunset photo.
-   Top padding keeps the heading clear of the pinned navigation bar. */
+   Top padding keeps the first card clear of the pinned navigation bar.
+   The cards have no heading above them: the page title in the bar
+   introduces them. */
 .upcoming-music {
     padding: calc(var(--header-height) + 40px) 8% 80px;
 
     text-align: center;
-}
-
-.upcoming-music h2 {
-    color: white;
-
-    font-size: 42px;
-
-    margin-bottom: 40px;
-
-    text-shadow: 0 3px 10px rgba(0,0,0,.5);
 }
 
 /* Container holding all event cards */
@@ -92,8 +84,8 @@ body {
     }
 }
 
-/* Band name */
-.music-card h3 {
+/* Band name: an h2, under the page title in the navigation bar */
+.music-card h2 {
     color: white;
 
     font-size: 36px;
