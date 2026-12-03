@@ -1,0 +1,2157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Book Your Stay (mockup) | MacRae's of Homosassa</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#17324D">
+<!--
+  CLICKABLE MOCKUP of the guest's booking steps, for the owner's approval.
+  Sample rooms, prices, taxes, rules and availability. Nothing is booked and
+  no card can be entered: the card box is a picture of Stripe's box made of
+  plain text, not form fields.
+  Edit mockup.src.html, then run build.ps1, which puts the photos in and
+  writes ../booking-mockup.html (one file) and viewer.html (the T3 viewer).
+-->
+<style>
+/* =========================
+   WEBSITE TOKENS
+   Copied from the website's css/global.css, so the booking page matches it.
+   ========================= */
+:root {
+    --color-primary: #17324D;
+    --color-ocean: #0B3D3F;
+    --color-accent: #F4A261;
+    --color-dark: #17102F;
+    --color-gold: #C89B3C;
+
+    --radius-small: 6px;
+    --radius-medium: 12px;
+    --radius-large: 18px;
+
+    /* The website's clear glass: the photo behind shows through, only blurred */
+    --glass-tint: rgba(23,16,47,.15);
+    --glass-edge: rgba(255,255,255,.2);
+    --glass-solid: rgba(23,16,47,.88);
+    --glass-text-halo: 0 0 2px rgba(0,0,0,.9), 0 0 6px rgba(0,0,0,.6);
+
+    --logo-h: 96px;
+    --bar-h: 123px;            /* measured by the script */
+    --error-bg: #9B1C2C;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+[hidden] { display: none !important; }
+
+html {
+    scroll-padding-top: calc(var(--bar-h) + 16px);
+    -webkit-text-size-adjust: 100%;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    line-height: 1.5;
+    color: #fff;
+    background: #0d1a2a;
+    display: flex;
+    flex-direction: column;
+}
+
+/* The waterfront photo stays still behind the whole page, as on the website */
+body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background:
+        linear-gradient(rgba(8,18,35,.55), rgba(8,18,35,.55)),
+        var(--bg-photo, none) center / cover no-repeat;
+}
+
+img { display: block; max-width: 100%; }
+button, input, select, textarea { font: inherit; color: inherit; }
+a { color: var(--color-accent); }
+
+.sr-only {
+    position: absolute !important;
+    width: 1px; height: 1px;
+    padding: 0; margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* Keyboard focus: the website's warm ring with a dark halo */
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible {
+    outline: 3px solid var(--color-accent);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 7px rgba(11,26,41,.9);
+}
+
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+    outline: 3px solid var(--color-accent);
+    outline-offset: 2px;
+}
+
+/* Headings and the error list take focus when a step changes. Keyboard users
+   see a ring on them; after a tap or click there's none. */
+[tabindex="-1"]:focus:not(:focus-visible) { outline: none; }
+
+h2[tabindex="-1"]:focus-visible,
+h3[tabindex="-1"]:focus-visible,
+p[tabindex="-1"]:focus-visible,
+.error-summary:focus-visible {
+    outline: 3px solid var(--color-accent);
+    outline-offset: 4px;
+    border-radius: 4px;
+}
+
+/* =========================
+   MOCKUP STRIP (not part of the design)
+   ========================= */
+.mock-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 6px 14px;
+    padding: 8px 16px;
+    background: #FFF6E5;
+    color: #3D2A0F;
+    border-bottom: 2px dashed #B9772F;
+    font-size: 14px;
+    line-height: 1.4;
+    text-align: center;
+}
+
+.mock-strip b { color: #7A3F00; letter-spacing: .04em; }
+
+.mock-switch { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 8px; }
+
+.seg { display: inline-flex; overflow: hidden; border: 1px solid #B9772F; border-radius: 999px; background: #fff; }
+.seg label { position: relative; cursor: pointer; }
+.seg input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.seg span { display: block; padding: 5px 12px; color: #7A3F00; font-weight: bold; }
+.seg input:checked + span { background: #7A3F00; color: #fff; }
+.seg input:focus-visible + span { outline: 3px solid #1A56DB; outline-offset: -3px; }
+
+/* =========================
+   TOP BAR
+   The website's clear glass bar, focused on booking: logo, page title, call button.
+   ========================= */
+.bar {
+    position: sticky;
+    top: 0;
+    z-index: 900;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 12px 24px;
+    background: var(--glass-tint);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    border-bottom: 3px solid var(--color-accent);
+    text-shadow: var(--glass-text-halo);
+}
+
+.logo { flex-shrink: 0; display: block; border-radius: var(--radius-small); }
+.logo img { height: var(--logo-h); width: auto; }
+
+.bar-title { flex: 1 1 auto; min-width: 0; text-align: center; }
+.bar-title h1 { font-size: 40px; line-height: 1.1; }
+.bar-title p { font-size: 18px; margin-top: 4px; }
+
+.bar-call {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 10px 16px;
+    border: 2px solid var(--color-accent);
+    border-radius: var(--radius-small);
+    color: #fff;
+    font-weight: bold;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.bar-call:hover { background: var(--color-accent); color: var(--color-primary); text-shadow: none; }
+
+/* =========================
+   PAGE AND STEPS
+   ========================= */
+main {
+    flex: 1 0 auto;
+    width: 100%;
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 28px 24px 64px;
+}
+
+.stepper { display: flex; max-width: 760px; margin: 0 auto 28px; list-style: none; }
+
+.stepper li {
+    flex: 1 1 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 8px 4px 10px;
+    border-bottom: 3px solid rgba(255,255,255,.35);
+    color: #fff;
+    font-size: 16px;
+    font-weight: bold;
+    text-shadow: var(--glass-text-halo);
+}
+
+.stepper .num {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px; height: 30px;
+    border: 2px solid rgba(255,255,255,.85);
+    border-radius: 50%;
+    background: rgba(0,0,0,.25);
+    color: #fff;
+    font-size: 15px;
+    text-shadow: none;
+}
+
+.stepper li.done { color: #fff; border-bottom-color: rgba(244,162,97,.6); }
+.stepper li.done .num { background: #fff; border-color: #fff; color: var(--color-primary); }
+.stepper li[aria-current="step"] { color: #fff; border-bottom-color: var(--color-accent); }
+.stepper li[aria-current="step"] .num { background: var(--color-accent); border-color: var(--color-accent); color: #111; }
+
+/* The website's glass panel (as on the Marine Forecast page) */
+.glass {
+    padding: 28px;
+    background: var(--glass-tint);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-large);
+    text-shadow: var(--glass-text-halo);
+}
+
+.glass h2 { margin-bottom: 14px; color: var(--color-accent); font-size: 30px; line-height: 1.15; }
+
+/* Headings that sit straight on the photo, like the Live Music page's */
+.page-head { margin-bottom: 18px; }
+.page-head h2 { font-size: 34px; line-height: 1.15; text-shadow: 0 3px 10px rgba(0,0,0,.5), var(--glass-text-halo); }
+.page-head p { font-size: 17px; text-shadow: var(--glass-text-halo); }
+
+.small { font-size: 15px; }
+.note { margin-top: 10px; font-size: 15px; }
+
+.sample-tag {
+    display: inline-block;
+    vertical-align: middle;
+    padding: 1px 6px;
+    border: 1px dashed #B9772F;
+    border-radius: 4px;
+    background: #FFE3B3;
+    color: #3D2A0F;
+    font-size: 11px;
+    font-weight: bold;
+    letter-spacing: .06em;
+    line-height: 1.5;
+    text-transform: uppercase;
+    text-shadow: none;
+}
+
+/* =========================
+   BUTTONS (the website's warm button)
+   ========================= */
+.button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 13px 26px;
+    border: 0;
+    border-radius: var(--radius-small);
+    background: var(--color-accent);
+    color: #111;
+    font-size: 17px;
+    font-weight: bold;
+    text-decoration: none;
+    text-shadow: none;
+    cursor: pointer;
+    transition: opacity .25s ease;
+}
+
+.button:hover { opacity: .9; }
+.button.wide { width: 100%; }
+.button:disabled { cursor: progress; opacity: .8; }
+
+.button-ghost {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    padding: 11px 22px;
+    border: 2px solid rgba(255,255,255,.8);
+    border-radius: var(--radius-small);
+    background: transparent;
+    color: #fff;
+    font-size: 17px;
+    font-weight: bold;
+    text-decoration: none;
+    text-shadow: var(--glass-text-halo);
+    cursor: pointer;
+}
+
+.button-ghost:hover { background: rgba(255,255,255,.12); }
+
+.link-btn {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-accent);
+    font-weight: bold;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-shadow: var(--glass-text-halo);
+    cursor: pointer;
+}
+
+.actions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin-top: 22px; }
+.actions.center { justify-content: center; }
+
+/* =========================
+   PHOTO CAROUSEL
+   Arrows, dots, swiping and the arrow keys. The big one turns by itself every
+   5 seconds, stops when a visitor points at it or uses it, has a Pause button,
+   and stays still for visitors who ask their device to reduce motion.
+   ========================= */
+.carousel {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border-radius: var(--radius-large);
+    background: #0d1a2a;
+    box-shadow: 0 8px 25px rgba(0,0,0,.25);
+}
+
+.car-viewport { overflow: hidden; touch-action: pan-y; }
+.car-track { display: flex; transition: transform .45s ease; }
+
+.car-slide { position: relative; flex: 0 0 100%; aspect-ratio: 4 / 3; margin: 0; background: #0d1a2a; }
+.car-slide img { width: 100%; height: 100%; object-fit: cover; -webkit-user-drag: none; user-select: none; }
+
+.car-slide figcaption {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    padding: 48px 64px 44px 18px;
+    background: linear-gradient(transparent, rgba(0,0,0,.72));
+    font-size: 18px;
+    font-weight: bold;
+    text-shadow: var(--glass-text-halo);
+}
+
+.car-btn {
+    position: absolute;
+    top: 50%;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px; height: 44px;
+    padding-bottom: 3px;
+    border: 1px solid rgba(255,255,255,.75);
+    border-radius: 50%;
+    background: rgba(0,0,0,.5);
+    color: #fff;
+    font-size: 28px;
+    line-height: 1;
+    transform: translateY(-50%);
+    cursor: pointer;
+}
+
+.car-btn:hover { border-color: var(--color-accent); background: var(--color-accent); color: #111; }
+.car-btn.prev { left: 10px; }
+.car-btn.next { right: 10px; }
+
+.car-dots { position: absolute; z-index: 2; left: 0; right: 0; bottom: 8px; display: flex; justify-content: center; gap: 2px; }
+
+.car-dots button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px; height: 28px;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+}
+
+.car-dots button::before {
+    content: "";
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: rgba(255,255,255,.6);
+    box-shadow: 0 0 0 1.5px rgba(0,0,0,.45);
+}
+
+.car-dots button[aria-current="true"]::before { background: var(--color-accent); transform: scale(1.3); }
+
+.car-pause,
+.car-count {
+    position: absolute;
+    z-index: 2;
+    top: 10px;
+    border-radius: 999px;
+    background: rgba(0,0,0,.55);
+    font-size: 14px;
+    font-weight: bold;
+}
+
+.car-pause {
+    right: 10px;
+    min-height: 36px;
+    padding: 6px 14px;
+    border: 1px solid rgba(255,255,255,.75);
+    color: #fff;
+    cursor: pointer;
+}
+
+.car-count { left: 10px; padding: 4px 10px; }
+
+/* Shown for a room type that has no photos yet */
+.ph-slide { display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #0B3D3F, #17324D); text-align: center; }
+.ph-inner { margin: 26px 64px; padding: 18px; border: 2px dashed rgba(255,255,255,.45); border-radius: var(--radius-medium); color: rgba(255,255,255,.95); }
+.ph-inner svg { display: block; margin: 0 auto 6px; }
+.ph-small { font-size: 14px; }
+
+@media (prefers-reduced-motion: reduce) {
+    .car-track { transition: none; }
+}
+
+/* =========================
+   STEP 1: PHOTOS AND DATES
+   ========================= */
+.intro {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(360px, 1fr);
+    grid-template-rows: auto 1fr;      /* the date panel's extra height goes below the box under the photos */
+    grid-template-areas:
+        "photos search"
+        "about  search";
+    align-items: start;
+    gap: 24px;
+}
+
+.intro .main-car { grid-area: photos; }
+.intro .search { grid-area: search; }
+.intro .about { grid-area: about; }
+
+.about h2 { font-size: 22px; }
+.about ul { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 18px; list-style: none; }
+
+.about li,
+.policy li { position: relative; padding-left: 22px; }
+
+.about li::before,
+.policy li::before {
+    content: "";
+    position: absolute;
+    left: 4px; top: .55em;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--color-accent);
+}
+
+.date-boxes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+
+/* Tapping a box picks which date the next tap on the calendar sets */
+.date-box {
+    width: 100%;
+    padding: 8px 12px;
+    border: 2px solid transparent;
+    border-radius: var(--radius-small);
+    background: rgba(255,255,255,.96);
+    color: var(--color-primary);
+    text-align: left;
+    text-shadow: none;
+    cursor: pointer;
+}
+
+.date-box[aria-pressed="true"] { border-color: var(--color-accent); box-shadow: 0 0 0 2px rgba(244,162,97,.45); }
+.date-box:focus-visible { box-shadow: 0 0 0 7px rgba(11,26,41,.9); }
+.date-box .lbl { display: block; color: #4B5B6B; font-size: 13px; font-weight: bold; letter-spacing: .04em; text-transform: uppercase; }
+.date-box .val { display: block; font-size: 17px; font-weight: bold; }
+.date-box .val.empty { color: #66717E; font-weight: normal; }
+
+/* Calendar: white, like the input boxes, so the numbers are easy to read */
+.calendar { padding: 10px 10px 8px; border-radius: var(--radius-medium); background: rgba(255,255,255,.97); color: var(--color-primary); text-shadow: none; }
+.cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+.cal-head h3 { font-size: 17px; }
+
+.cal-nav {
+    width: 44px; height: 44px;
+    border: 1px solid #C9D3DD;
+    border-radius: 50%;
+    background: #fff;
+    color: var(--color-primary);
+    font-size: 24px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.cal-nav:disabled { opacity: .35; cursor: default; }
+.cal-nav:focus-visible { outline: 3px solid var(--color-primary); outline-offset: 1px; box-shadow: none; }
+
+.cal-grid { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.cal-grid th { padding: 4px 0; color: #5A6878; font-size: 12px; font-weight: bold; }
+.cal-grid td { padding: 2px 0; text-align: center; }
+.cal-grid td.in-range { background: #FDE3CC; }
+.cal-grid td.range-start { background: linear-gradient(to right, transparent 50%, #FDE3CC 50%); }
+.cal-grid td.range-end { background: linear-gradient(to left, transparent 50%, #FDE3CC 50%); }
+
+.day {
+    width: 100%;
+    max-width: 44px;
+    aspect-ratio: 1;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--color-primary);
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.day:hover { background: #E8EEF4; }
+.day.is-today { box-shadow: inset 0 0 0 2px #8FA2B5; }
+.day[aria-disabled="true"] { color: #A9B4BF; font-weight: normal; cursor: default; }
+.day[aria-disabled="true"]:hover { background: transparent; }
+.day.is-full { text-decoration: line-through; }
+.day.is-start,
+.day.is-end,
+.day.is-start:hover,
+.day.is-end:hover { background: var(--color-accent); color: #111; }
+.day:focus-visible { outline: 3px solid var(--color-primary); outline-offset: 1px; box-shadow: none; }
+
+.cal-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; padding: 6px 4px 0; color: #3E4C5A; font-size: 13px; }
+.cal-hint { margin: 10px 0 0; font-weight: bold; }
+.clear-dates { color: #9A4A0B; text-shadow: none; }
+
+.guests { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 16px 0 12px; }
+
+/* =========================
+   FORMS
+   ========================= */
+.field { margin-bottom: 16px; }
+.field label { display: block; margin-bottom: 6px; font-weight: bold; }
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+.optional { font-size: 14px; font-weight: normal; }
+.hint { margin-top: 4px; font-size: 14px; }
+.required-note { margin-bottom: 16px; font-size: 15px; }
+
+.input {
+    width: 100%;
+    min-height: 48px;
+    padding: 10px 12px;
+    border: 2px solid transparent;
+    border-radius: var(--radius-small);
+    background: rgba(255,255,255,.96);
+    color: var(--color-primary);
+    font-size: 16px;
+    text-shadow: none;
+}
+
+textarea.input { min-height: 92px; resize: vertical; }
+.input[aria-invalid="true"] { border-color: #FF6B6B; box-shadow: 0 0 0 2px rgba(155,28,44,.85); }
+
+.check { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
+.check input { flex-shrink: 0; width: 22px; height: 22px; margin-top: 1px; accent-color: var(--color-accent); }
+
+.field-error,
+.form-error {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-top: 6px;
+    padding: 6px 10px;
+    border-radius: var(--radius-small);
+    background: var(--error-bg);
+    color: #fff;
+    font-size: 15px;
+    font-weight: bold;
+    text-shadow: none;
+}
+
+.field-error::before,
+.form-error::before {
+    content: "!";
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px; height: 20px;
+    margin-top: 1px;
+    border-radius: 50%;
+    background: #fff;
+    color: var(--error-bg);
+    font-size: 14px;
+}
+
+.form-error { margin: 0 0 12px; }
+
+.error-summary {
+    margin-bottom: 18px;
+    padding: 14px 16px;
+    border: 2px solid #FF8A8A;
+    border-radius: var(--radius-medium);
+    background: rgba(155,28,44,.88);
+    text-shadow: none;
+}
+
+.error-summary h3 { margin-bottom: 6px; font-size: 18px; }
+.error-summary ul { margin-left: 20px; }
+.error-summary a { color: #fff; font-weight: bold; }
+
+/* =========================
+   STEP 2: ROOMS
+   ========================= */
+.stay-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 20px; padding: 14px 20px; }
+.stay-bar p { font-size: 17px; }
+
+.room-list { display: grid; gap: 22px; }
+.room-card { display: grid; grid-template-columns: minmax(0, 400px) minmax(0, 1fr); gap: 26px; padding: 18px; }
+.room-card .carousel { align-self: start; }
+.room-body h3 { margin-bottom: 4px; font-size: 26px; line-height: 1.2; }
+.room-facts { margin-bottom: 10px; font-size: 17px; }
+
+.amenities { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; list-style: none; }
+.amenities li { padding: 4px 12px; border: 1px solid rgba(255,255,255,.22); border-radius: 999px; background: rgba(255,255,255,.12); font-size: 14px; }
+
+.room-buy { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 20px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,.25); }
+.rate strong { font-size: 32px; line-height: 1; }
+.stay-total { margin-top: 4px; font-size: 16px; }
+.left { margin-top: 2px; font-size: 15px; font-weight: bold; }
+
+.unavail { margin-top: 22px; padding: 18px 22px; }
+.unavail p + p { margin-top: 8px; }
+
+/* =========================
+   STEPS 3 AND 4: FORM AND STAY SUMMARY
+   ========================= */
+.two-col { display: grid; grid-template-columns: minmax(0, 1fr) 380px; align-items: start; gap: 24px; }
+/* Never taller than the window, so the price lines can always be scrolled into view
+   (--win-h is the window's height, set by the script) */
+.two-col > .summary {
+    position: sticky;
+    top: calc(var(--bar-h) + 16px);
+    max-height: calc(var(--win-h, 800px) - var(--bar-h) - 32px);
+    overflow: auto;
+}
+
+.summary { padding: 0; }
+.sum > summary { display: flex; align-items: center; gap: 12px; padding: 18px 22px; list-style: none; cursor: pointer; }
+.sum > summary::-webkit-details-marker { display: none; }
+.sum-title { flex: 1; color: var(--color-accent); font-size: 22px; font-weight: bold; }
+.sum-total { font-size: 20px; font-weight: bold; }
+.chev { font-size: 16px; transition: transform .2s ease; }
+.sum[open] .chev { transform: rotate(180deg); }
+.sum-body { padding: 0 22px 20px; }
+
+.sum-thumb { width: 100%; aspect-ratio: 16 / 9; margin-bottom: 12px; border-radius: var(--radius-medium); object-fit: cover; }
+.sum-thumb.ph { display: flex; align-items: center; justify-content: center; border: 2px dashed rgba(255,255,255,.4); background: linear-gradient(135deg, #0B3D3F, #17324D); font-size: 14px; }
+.sum-room { margin-bottom: 8px; font-size: 19px; font-weight: bold; }
+.sum-list { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 16px; }
+.sum-list dt { font-weight: bold; }
+.sum-list dd { text-align: right; }
+.sum-edit { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 10px 0 4px; font-size: 15px; }
+
+.price-table { width: 100%; margin-top: 12px; border-collapse: collapse; font-size: 16px; }
+.price-table th { padding: 5px 8px 5px 0; font-weight: normal; text-align: left; }
+.price-table td { padding: 5px 0; text-align: right; white-space: nowrap; }
+.price-table .total th,
+.price-table .total td { padding-top: 10px; border-top: 1px solid rgba(255,255,255,.55); font-size: 20px; font-weight: bold; }
+.sum-note { margin-top: 10px; font-size: 13px; }
+
+.policy { margin-bottom: 18px; padding: 16px 18px; border: 1px solid rgba(255,255,255,.25); border-left: 4px solid var(--color-accent); border-radius: var(--radius-medium); background: rgba(255,255,255,.08); }
+.policy h3 { margin-bottom: 8px; font-size: 20px; }
+.policy ul { display: grid; gap: 8px; margin-bottom: 12px; list-style: none; }
+
+.agree { margin-bottom: 20px; font-size: 17px; }
+
+.card-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 12px; margin-bottom: 8px; }
+.card-head h3 { font-size: 20px; }
+.secure { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: bold; }
+
+/* A picture of Stripe's card box. Plain text, not form fields: nothing can be typed. */
+.stripe-demo { display: grid; gap: 12px; padding: 16px; border-radius: var(--radius-medium); background: #fff; color: #30313D; text-shadow: none; }
+.demo-note { padding: 8px 10px; border: 1px dashed #B9772F; border-radius: 8px; background: #FFF6E5; color: #5C3A10; font-size: 14px; font-weight: bold; }
+.fake-label { display: block; margin-bottom: 4px; font-size: 14px; }
+.fake-input { display: block; min-height: 44px; padding: 11px 12px; border: 1px solid #E0E0E0; border-radius: 5px; background: #fff; color: #6E7480; font-size: 16px; box-shadow: 0 1px 1px rgba(0,0,0,.03), 0 3px 6px rgba(18,42,66,.02); }
+.fake-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.card-foot { margin-top: 8px; font-size: 14px; }
+
+.due { display: grid; gap: 6px; margin: 20px 0 4px; padding: 14px 16px; border-radius: var(--radius-medium); background: rgba(0,0,0,.28); }
+.due div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 17px; }
+.due strong { font-size: 20px; }
+
+#book-btn .busy-text { display: none; }
+#book-btn.busy .lbl { display: none; }
+#book-btn.busy .busy-text { display: inline; }
+
+/* =========================
+   STEP 5: CONFIRMATION
+   ========================= */
+.done-panel { max-width: 780px; margin: 0 auto; text-align: center; }
+
+.done-check {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 72px; height: 72px;
+    margin: 0 auto 14px;
+    border-radius: 50%;
+    background: var(--color-accent);
+    color: #111;
+    font-size: 40px;
+    font-weight: bold;
+    text-shadow: none;
+}
+
+.done-panel h2 { font-size: 34px; }
+.conf-label { font-size: 15px; font-weight: bold; letter-spacing: .06em; text-transform: uppercase; }
+
+.conf-number {
+    display: inline-block;
+    margin: 6px 0 14px;
+    padding: 8px 22px;
+    border: 2px dashed var(--color-gold);
+    border-radius: var(--radius-medium);
+    background: rgba(0,0,0,.3);
+    font-size: 34px;
+    font-weight: bold;
+    letter-spacing: .1em;
+}
+
+.done-list { display: grid; grid-template-columns: max-content 1fr; gap: 8px 18px; max-width: 580px; margin: 18px auto; padding: 16px 18px; border-radius: var(--radius-medium); background: rgba(0,0,0,.25); text-align: left; }
+.done-list dt { font-weight: bold; }
+.done-policy { max-width: 580px; margin: 0 auto 12px; }
+.restart { margin-top: 18px; font-size: 14px; }
+
+/* =========================
+   FOOTER (the website's glass footer)
+   ========================= */
+.footer {
+    padding: 28px 20px;
+    background: var(--glass-tint);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    border-top: 3px solid var(--color-accent);
+    font-size: 15px;
+    text-align: center;
+    text-shadow: var(--glass-text-halo);
+}
+
+.footer h2 { margin-bottom: 6px; font-size: 18px; }
+.footer p { margin: 3px 0; }
+.footer .links { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; margin-top: 10px; }
+
+/* Browsers that can't blur get nearly solid glass, so the text stays readable */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .bar, .glass, .footer { background: var(--glass-solid); }
+}
+
+/* =========================
+   POP-UP WINDOW (terms and conditions)
+   ========================= */
+.terms-dialog {
+    width: min(720px, calc(100% - 32px));
+    max-height: calc(100% - 48px);
+    margin: auto;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    border-radius: var(--radius-large);
+    background: #fff;
+    color: #1F2D3A;
+    text-shadow: none;
+    box-shadow: 0 15px 40px rgba(0,0,0,.35);
+}
+
+.terms-dialog[open] { display: flex; flex-direction: column; }
+.terms-dialog::backdrop { background: rgba(0,0,0,.65); }
+.terms-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 20px; border-bottom: 1px solid #E3E8EE; }
+.terms-head h2 { color: var(--color-ocean); font-size: 22px; }
+
+.terms-close {
+    flex-shrink: 0;
+    width: 44px; height: 44px;
+    border: 0;
+    border-radius: 50%;
+    background: #EEF2F6;
+    color: var(--color-primary);
+    font-size: 28px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.terms-body { overflow: auto; padding: 16px 22px 24px; }
+.terms-body h3 { margin: 16px 0 4px; color: var(--color-primary); font-size: 17px; }
+.terms-body p { margin-bottom: 6px; }
+.terms-draft { padding: 10px 12px; border: 1px dashed #B9772F; border-radius: 8px; background: #FFF6E5; color: #5C3A10; font-weight: bold; }
+
+/* The payment rule picked in the mockup strip */
+body.rule-card .if-deposit,
+body.rule-deposit .if-card { display: none !important; }
+
+/* =========================
+   TABLETS AND SMALL LAPTOPS
+   ========================= */
+@media (max-width: 960px) {
+    :root { --logo-h: 76px; }
+
+    .bar { gap: 14px; padding: 10px 20px; }
+    .bar-title h1 { font-size: 30px; }
+    .bar-title p { display: none; }
+
+    main { padding: 20px 16px 48px; }
+
+    .intro { grid-template-columns: 1fr; grid-template-rows: auto; grid-template-areas: "photos" "search" "about"; }
+    .room-card { grid-template-columns: 1fr; }
+    .two-col { grid-template-columns: 1fr; }
+    .two-col > .summary { position: static; order: -1; max-height: none; overflow: visible; }
+}
+
+/* =========================
+   PHONES
+   ========================= */
+@media (max-width: 620px) {
+    :root { --logo-h: 56px; }
+
+    .bar { gap: 10px; padding: 8px 12px; }
+    .bar-title h1 { font-size: 21px; }
+    .bar-call { padding: 8px 12px; }
+    .bar-call .num-text { display: none; }
+
+    .glass { padding: 20px 16px; }
+    .glass h2 { font-size: 25px; }
+    .page-head h2 { font-size: 28px; }
+
+    .stepper li { flex-direction: column; gap: 4px; padding: 4px 2px 8px; font-size: 13px; }
+    .stepper .num { width: 26px; height: 26px; font-size: 13px; }
+
+    .field-row,
+    .about ul { grid-template-columns: 1fr; }
+
+    .actions { flex-direction: column-reverse; }
+    .actions > * { width: 100%; }
+
+    .ph-inner { margin: 18px 54px; }
+    .main-car .car-slide { aspect-ratio: 16 / 10; }     /* a little shorter, so the dates start higher up */
+    .conf-number { font-size: 26px; }
+    .done-list { grid-template-columns: 1fr; gap: 2px; }
+    .done-list dd { margin-bottom: 8px; }
+}
+</style>
+</head>
+
+<body class="rule-card">
+
+<!-- ========================= MOCKUP STRIP =========================
+     Not part of the design. Says this is a mockup and switches the payment
+     rule, so the owner can compare the two. -->
+<div class="mock-strip">
+    <span><b>MOCKUP</b> with sample room details, prices, taxes and rules. Nothing here books a room or takes a card.</span>
+    <span class="mock-switch" role="radiogroup" aria-labelledby="rule-label">
+        <span id="rule-label">Payment rule:</span>
+        <span class="seg">
+            <label><input type="radio" name="payrule" value="card" checked><span>Card saved, no charge</span></label>
+            <label><input type="radio" name="payrule" value="deposit"><span>Deposit when booking</span></label>
+        </span>
+    </span>
+</div>
+
+<!-- ========================= TOP BAR ========================= -->
+<header class="bar">
+    <a class="logo" href="/" target="_blank" rel="noopener">
+        <img data-img="logo" alt="MacRae's of Homosassa website" width="360" height="234">
+    </a>
+    <div class="bar-title">
+        <h1>Book Your Stay</h1>
+        <p>Rooms at MacRae's on the Homosassa River</p>
+    </div>
+    <a class="bar-call" href="tel:+13526282602" aria-label="Call (352) 628-2602">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>
+        <span>Call</span><span class="num-text"> (352) 628-2602</span>
+    </a>
+</header>
+
+<main>
+
+    <ol class="stepper" aria-label="Booking steps">
+        <li data-step="dates"><span class="num" aria-hidden="true">1</span><span>Dates</span><span class="sr-only step-state"></span></li>
+        <li data-step="rooms"><span class="num" aria-hidden="true">2</span><span>Room</span><span class="sr-only step-state"></span></li>
+        <li data-step="details"><span class="num" aria-hidden="true">3</span><span>Details</span><span class="sr-only step-state"></span></li>
+        <li data-step="book"><span class="num" aria-hidden="true">4</span><span>Book</span><span class="sr-only step-state"></span></li>
+    </ol>
+
+    <!-- ========================= STEP 1: PHOTOS AND DATES ========================= -->
+    <section id="step-dates" class="step" aria-labelledby="h-dates">
+        <div class="intro">
+
+            <div class="carousel main-car" role="region" aria-roledescription="carousel" aria-label="Photos of MacRae's">
+                <div class="car-viewport">
+                    <div class="car-track" aria-live="off">
+                        <figure class="car-slide"><img data-img="aerial" alt="Aerial view of MacRae's docks, marina and buildings on the Homosassa River" draggable="false"><figcaption>MacRae's on the Homosassa River</figcaption></figure>
+                        <figure class="car-slide"><img data-img="porch" alt="Covered porch with a red wooden deck along the motel rooms, palm trees beyond the railing" draggable="false"><figcaption>The covered porch outside the rooms</figcaption></figure>
+                        <figure class="car-slide"><img data-img="tiki" alt="Guests at The Shed, MacRae's covered tiki bar over the water" draggable="false"><figcaption>The Shed tiki bar, right on the water</figcaption></figure>
+                        <figure class="car-slide"><img data-img="sunset" alt="Orange and pink sunset over the Homosassa River" draggable="false"><figcaption>Sunsets over the river</figcaption></figure>
+                        <figure class="car-slide"><img data-img="marina" alt="MacRae's marina store with a fuel pump on the dock at sunset" draggable="false"><figcaption>The marina store and fuel dock</figcaption></figure>
+                    </div>
+                </div>
+                <button type="button" class="car-btn prev" aria-label="Previous photo">‹</button>
+                <button type="button" class="car-btn next" aria-label="Next photo">›</button>
+                <button type="button" class="car-pause">Pause</button>
+                <span class="car-count" aria-hidden="true"></span>
+                <div class="car-dots"></div>
+            </div>
+
+            <form id="search-form" class="glass search" novalidate>
+                <h2 id="h-dates" tabindex="-1">Choose your dates</h2>
+
+                <div class="date-boxes">
+                    <button type="button" class="date-box" id="box-in" aria-pressed="true"><span class="lbl">Check in</span><span class="val" id="val-in"></span></button>
+                    <button type="button" class="date-box" id="box-out" aria-pressed="false"><span class="lbl">Check out</span><span class="val" id="val-out"></span></button>
+                </div>
+
+                <div class="calendar" role="group" aria-labelledby="cal-month" aria-describedby="cal-keys">
+                    <p class="sr-only" id="cal-keys">Use the arrow keys to move between days and Enter to choose one. Page Up and Page Down change the month.</p>
+                    <div class="cal-head">
+                        <button type="button" class="cal-nav" id="cal-prev" aria-label="Previous month">‹</button>
+                        <h3 id="cal-month"></h3>
+                        <button type="button" class="cal-nav" id="cal-next" aria-label="Next month">›</button>
+                    </div>
+                    <table class="cal-grid">
+                        <thead>
+                            <tr>
+                                <th scope="col"><abbr title="Sunday">Su</abbr></th>
+                                <th scope="col"><abbr title="Monday">Mo</abbr></th>
+                                <th scope="col"><abbr title="Tuesday">Tu</abbr></th>
+                                <th scope="col"><abbr title="Wednesday">We</abbr></th>
+                                <th scope="col"><abbr title="Thursday">Th</abbr></th>
+                                <th scope="col"><abbr title="Friday">Fr</abbr></th>
+                                <th scope="col"><abbr title="Saturday">Sa</abbr></th>
+                            </tr>
+                        </thead>
+                        <tbody id="cal-body"></tbody>
+                    </table>
+                    <div class="cal-foot">
+                        <span>Struck-through nights are full <span class="sample-tag">Sample</span></span>
+                        <button type="button" class="link-btn clear-dates" id="clear-dates" hidden>Clear dates</button>
+                    </div>
+                </div>
+
+                <p class="cal-hint" id="cal-hint" aria-live="polite"></p>
+
+                <div class="guests">
+                    <div class="field">
+                        <label for="adults">Adults</label>
+                        <select class="input" id="adults">
+                            <option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="children">Children</label>
+                        <select class="input" id="children">
+                            <option selected>0</option><option>1</option><option>2</option><option>3</option><option>4</option>
+                        </select>
+                    </div>
+                </div>
+
+                <p class="form-error" id="search-error" role="alert" hidden></p>
+
+                <button type="submit" class="button wide">Show available rooms</button>
+
+                <p class="note">Check-in from 3 PM. Check-out by 11 AM. <span class="sample-tag">Sample</span></p>
+                <p class="note">Rather book by phone? Call <a href="tel:+13526282602">(352) 628-2602</a>.</p>
+            </form>
+
+            <section class="glass about" aria-labelledby="h-about">
+                <h2 id="h-about">At MacRae's</h2>
+                <ul>
+                    <li>On the Homosassa River</li>
+                    <li>Tiki bar with live music</li>
+                    <li>Pontoon rentals</li>
+                    <li>Marina fuel, bait and tackle</li>
+                </ul>
+            </section>
+
+        </div>
+    </section>
+
+    <!-- ========================= STEP 2: ROOMS ========================= -->
+    <section id="step-rooms" class="step" aria-labelledby="h-rooms" hidden>
+        <div class="glass stay-bar">
+            <p id="rooms-stay"></p>
+            <button type="button" class="link-btn" data-go="dates">Change dates or guests</button>
+        </div>
+        <div class="page-head">
+            <h2 id="h-rooms" tabindex="-1">Choose a room</h2>
+            <p id="rooms-sub"></p>
+        </div>
+        <div class="room-list" id="room-list"></div>
+        <div class="glass unavail" id="rooms-notes" hidden></div>
+    </section>
+
+    <!-- ========================= STEP 3: GUEST DETAILS ========================= -->
+    <section id="step-details" class="step" aria-labelledby="h-details" hidden>
+        <div class="two-col">
+            <form id="details-form" class="glass" novalidate>
+                <h2 id="h-details" tabindex="-1">Your details</h2>
+
+                <div class="error-summary" id="details-errors" tabindex="-1" role="alert" hidden></div>
+
+                <p class="required-note">Please fill in every box unless it says optional.</p>
+
+                <div class="field-row">
+                    <div class="field">
+                        <label for="f-first">First name</label>
+                        <input class="input" id="f-first" name="first" autocomplete="given-name" aria-describedby="e-first">
+                        <p class="field-error" id="e-first" hidden></p>
+                    </div>
+                    <div class="field">
+                        <label for="f-last">Last name</label>
+                        <input class="input" id="f-last" name="last" autocomplete="family-name" aria-describedby="e-last">
+                        <p class="field-error" id="e-last" hidden></p>
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label for="f-email">Email</label>
+                    <input class="input" id="f-email" name="email" type="email" autocomplete="email" inputmode="email" aria-describedby="h-email e-email">
+                    <p class="hint" id="h-email">We send your confirmation here.</p>
+                    <p class="field-error" id="e-email" hidden></p>
+                </div>
+
+                <div class="field">
+                    <label for="f-phone">Mobile phone</label>
+                    <input class="input" id="f-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" aria-describedby="h-phone e-phone">
+                    <p class="hint" id="h-phone">In case we need to reach you about your stay.</p>
+                    <p class="field-error" id="e-phone" hidden></p>
+                </div>
+
+                <div class="field">
+                    <label for="f-arrival">Arrival time <span class="optional">(optional)</span></label>
+                    <select class="input" id="f-arrival" name="arrival">
+                        <option value="">Not sure yet</option>
+                        <option>3 PM to 5 PM</option>
+                        <option>5 PM to 8 PM</option>
+                        <option>After 8 PM</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label for="f-notes">Requests <span class="optional">(optional)</span></label>
+                    <textarea class="input" id="f-notes" name="notes" rows="3" aria-describedby="h-notes"></textarea>
+                    <p class="hint" id="h-notes">For example, an early check-in or a late check-out. We'll do our best, but can't promise.</p>
+                </div>
+
+                <div class="actions">
+                    <button type="button" class="button-ghost" data-go="rooms">Back</button>
+                    <button type="submit" class="button">Continue</button>
+                </div>
+            </form>
+
+            <aside class="glass summary" aria-label="Your stay"></aside>
+        </div>
+    </section>
+
+    <!-- ========================= STEP 4: RULES, CARD, BOOK ========================= -->
+    <section id="step-book" class="step" aria-labelledby="h-book" hidden>
+        <div class="two-col">
+            <form id="book-form" class="glass" novalidate>
+                <h2 id="h-book" tabindex="-1">Review and book</h2>
+
+                <div class="policy">
+                    <h3>Booking rules <span class="sample-tag">Sample</span></h3>
+                    <ul id="policy-list"></ul>
+                    <button type="button" class="link-btn" data-dialog="terms-dialog">Read the full terms and conditions</button>
+                </div>
+
+                <div class="field agree">
+                    <label class="check"><input type="checkbox" id="f-agree" aria-describedby="e-agree"> <span>I agree to the booking rules above and the terms and conditions.</span></label>
+                    <p class="field-error" id="e-agree" hidden>Please tick the box to agree to the booking rules.</p>
+                </div>
+
+                <div class="card-head">
+                    <h3>Card</h3>
+                    <span class="secure">
+                        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="currentColor"><path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 0 1 6 0v3H9z"/></svg>
+                        Secured by Stripe
+                    </span>
+                </div>
+                <div class="stripe-demo">
+                    <p class="demo-note">Example only: Stripe's own secure card box goes here. Nothing can be typed in this mockup.</p>
+                    <div><span class="fake-label">Card number</span><span class="fake-input">1234 1234 1234 1234</span></div>
+                    <div class="fake-row">
+                        <div><span class="fake-label">Expiration date</span><span class="fake-input">MM / YY</span></div>
+                        <div><span class="fake-label">Security code</span><span class="fake-input">CVC</span></div>
+                    </div>
+                    <div><span class="fake-label">ZIP code</span><span class="fake-input">12345</span></div>
+                </div>
+                <p class="card-foot">Your card goes straight to Stripe, our payment company. MacRae's never sees or keeps your full card number.</p>
+
+                <div class="due">
+                    <div><span>Total for your stay, with tax</span><strong id="due-total"></strong></div>
+                    <div><span>Charged today</span><strong><span class="if-card">$0.00</span><span class="if-deposit" id="due-deposit"></span></strong></div>
+                </div>
+
+                <div class="actions">
+                    <button type="button" class="button-ghost" data-go="details">Back</button>
+                    <button type="submit" class="button" id="book-btn">
+                        <span class="lbl if-card">Book now</span>
+                        <span class="lbl if-deposit">Pay deposit and book</span>
+                        <span class="busy-text">Booking your room…</span>
+                    </button>
+                </div>
+            </form>
+
+            <aside class="glass summary" aria-label="Your stay"></aside>
+        </div>
+    </section>
+
+    <!-- ========================= STEP 5: CONFIRMATION ========================= -->
+    <section id="step-done" class="step" aria-labelledby="h-done" hidden>
+        <div class="glass done-panel" id="done-panel"></div>
+    </section>
+
+</main>
+
+<!-- ========================= FOOTER ========================= -->
+<footer class="footer">
+    <h2>MacRae's of Homosassa</h2>
+    <p>5300 S Cherokee Way, Homosassa, FL 34448</p>
+    <p>(352) 628-2602</p>
+    <p class="links">
+        <button type="button" class="link-btn" data-dialog="terms-dialog">Terms and conditions</button>
+        <a href="/" target="_blank" rel="noopener">MacRae's website</a>
+    </p>
+    <p>© 2026 MacRae's of Homosassa</p>
+</footer>
+
+<!-- ========================= TERMS WINDOW ========================= -->
+<dialog class="terms-dialog" id="terms-dialog" aria-labelledby="terms-title">
+    <div class="terms-head">
+        <h2 id="terms-title">Terms and conditions</h2>
+        <button type="button" class="terms-close" data-close aria-label="Close terms"><span aria-hidden="true">×</span></button>
+    </div>
+    <div class="terms-body">
+        <p class="terms-draft">Sample draft for the mockup. We'll write the real terms with you before launch.</p>
+        <h3>Your reservation</h3>
+        <p>Your room is booked once you see a confirmation number. We email it to you as well.</p>
+        <h3>Guaranteeing your room</h3>
+        <p class="if-card">We save your card with Stripe, our payment company, to guarantee your room. We don't charge it when you book.</p>
+        <p class="if-deposit">We charge a deposit of the first night plus tax when you book. The rest is due at check-in.</p>
+        <h3>Cancelling</h3>
+        <p>You can cancel free of charge until 3 PM Eastern time, two days before your check-in date. Call us at (352) 628-2602.</p>
+        <h3>If you don't arrive</h3>
+        <p class="if-card">If you don't arrive on your check-in date and didn't cancel in time, we charge one night plus tax to your saved card and cancel the rest of your booking.</p>
+        <p class="if-deposit">If you don't arrive on your check-in date and didn't cancel in time, we keep your deposit and cancel the rest of your booking.</p>
+        <h3>Check-in and check-out</h3>
+        <p>Check-in is from 3 PM. Check-out is by 11 AM.</p>
+        <h3>Rates and taxes</h3>
+        <p>Rates are per room, per night. Florida sales tax and the Citrus County tourist development tax are added.</p>
+        <h3>House rules</h3>
+        <p>Smoking, pets, quiet hours and guests per room: to be written with you.</p>
+        <h3>Questions</h3>
+        <p>Call (352) 628-2602 or email macraesofhomosassa@yahoo.com.</p>
+    </div>
+</dialog>
+
+<!--TEST-HOOK-->
+
+<script>
+(function () {
+    "use strict";
+
+    /* =========================
+       PHOTOS (build.ps1 puts them in)
+       ========================= */
+    const IMG = {
+        logo: "img/logo.png",
+        porch: "img/room.jpg",
+        aerial: "img/waterfront.jpg",
+        sunset: "img/sunset.jpg",
+        tiki: "img/tikibar.jpg",
+        marina: "img/pontoon.jpg",
+        gdLiving: "img/gd-living.jpg",
+        gdBeds: "img/gd-beds.jpg",
+        gdKitchen: "img/gd-kitchen.jpg",
+        gdBath: "img/gd-bath.jpg",
+        clBeds: "img/cl-beds.jpg",
+        clWindow: "img/cl-window.jpg",
+        clVanity: "img/cl-vanity.jpg",
+        ktLiving: "img/kt-living.jpg",
+        ktKitchen: "img/kt-kitchen.jpg",
+        ktBedroom: "img/kt-bedroom.jpg",
+        ktBath: "img/kt-bath.jpg",
+        lcLiving: "img/lc-living.jpg",
+        lcDining: "img/lc-dining.jpg",
+        lcKitchen: "img/lc-kitchen.jpg",
+        lcBedroom: "img/lc-bedroom.jpg"
+    };
+
+    /* =========================
+       SAMPLE SETTINGS
+       Placeholders until the owner gives the real rooms, rates and rules.
+       ========================= */
+    const CHECK_IN_TIME = "3 PM";
+    const CHECK_OUT_TIME = "11 AM";
+    const CANCEL_TIME = "3 PM Eastern time";
+    const CANCEL_MINUTES = 15 * 60;        // the same 3 PM, in minutes after midnight
+    const CANCEL_DAYS = 2;                 // free cancellation until 3 PM, 2 days before check-in
+    const MAX_NIGHTS = 28;
+    const DAYS_AHEAD = 365;
+    const FULL_NIGHT_OFFSETS = [9, 10];    // nights with no room left, counted from today
+    const TAXES = [
+        { name: "Florida sales tax", rate: 0.06 },
+        { name: "Citrus County tourist tax", rate: 0.05 }
+    ];
+    const PHONE_LINK = '<a href="tel:+13526282602">(352) 628-2602</a>';
+
+    // The owner's four room types (2026-12-02): 5 Log Cabin Kitchenettes and 1 Gator Den.
+    // Kitchenette and Classic Room counts are to come. Beds, guest limits, rates and
+    // amenities are samples. Every room type's photos are the owner's (2026-12-02). Their
+    // beds and rooms are read from those photos, for the owner to confirm.
+    const ROOMS = [
+        {
+            id: "lc", name: "Log Cabin Kitchenette", count: 5, beds: "2 beds", sleeps: 4, rate: 159,
+            amenities: ["Kitchenette", "Dining table", "Living room with sofa", "Separate bedroom", "Coffee maker", "Free Wi-Fi", "TV"],
+            photos: [
+                { img: "lcLiving", alt: "Log Cabin Kitchenette living room with a tropical-print sofa under a large window, a wall-mounted TV, a lamp, log walls and the front door" },
+                { img: "lcDining", alt: "Dining table with four chairs under a chandelier, beside the kitchen counter, a stainless steel refrigerator and a log wall" },
+                { img: "lcKitchen", alt: "Kitchen with wood-look cabinets, granite counters, a stainless steel refrigerator, a stovetop, a double sink, a microwave and a tile mural" },
+                { img: "lcBedroom", alt: "Bedroom with log walls, two beds in white bedspreads, a nightstand with a lamp by the window, and a framed painting of a dog in a marsh" }
+            ]
+        },
+        {
+            id: "gd", name: "Gator Den", count: 1, beds: "2 wall beds", sleeps: 4, rate: 179,
+            amenities: ["Full kitchen", "Dining table", "Living room with sofa", "Coffee maker", "Free Wi-Fi", "TV"],
+            photos: [
+                { img: "gdLiving", alt: "Gator Den living room with a gray sofa, two armchairs and a coffee table on a patterned rug, with the dining table and kitchen behind" },
+                { img: "gdBeds", alt: "Two wooden wall beds folded up against the wall, with a nightstand and lamp between them" },
+                { img: "gdKitchen", alt: "Kitchen with white cabinets, a stainless steel refrigerator and stove, a microwave, a granite breakfast bar with two stools, and an alligator tile mural above the sink" },
+                { img: "gdBath", alt: "Bathroom with a large tiled shower, a white vanity with a round mirror, and a toilet" }
+            ]
+        },
+        {
+            id: "kt", name: "Kitchenette", count: null, beds: "2 beds", sleeps: 4, rate: 139,
+            amenities: ["Kitchenette", "Dining table", "Living room with sofa", "Separate bedroom", "Coffee maker", "Free Wi-Fi", "TV"],
+            photos: [
+                { img: "ktLiving", alt: "Kitchenette living area with a gray sofa, an armchair, a dining table with four chairs, and a kitchen counter with a stovetop, a microwave and a refrigerator" },
+                { img: "ktKitchen", alt: "Kitchen with white cabinets, granite counters, a stainless steel refrigerator, a stovetop, a microwave, and a fish tile mural above the sink" },
+                { img: "ktBedroom", alt: "Bedroom with two beds in white bedspreads, a chest of drawers with a lamp under the window, and a sailboat painting" },
+                { img: "ktBath", alt: "Bathroom with a wood vanity under a lighted mirror, a tiled shower with a curtain, a toilet and white towels" }
+            ]
+        },
+        {
+            id: "cl", name: "Classic Room", count: null, beds: "2 beds", sleeps: 4, rate: 129,
+            amenities: ["Mini-fridge and microwave", "Coffee maker", "Free Wi-Fi", "TV"],
+            photos: [
+                { img: "clBeds", alt: "Classic Room with two beds made up in white, a dresser with a TV on a wall arm, a desk and chair, and a framed marsh painting" },
+                { img: "clWindow", alt: "Classic Room seen from the beds: a window with a small table and two chairs, the door, a TV on a cabinet with a microwave and mini-fridge, a tall mirror and a luggage rack" },
+                { img: "clVanity", alt: "Classic Room with two beds, a TV cabinet with a microwave and mini-fridge, a tall mirror, a luggage rack, and a vanity sink at the back" }
+            ]
+        }
+    ];
+
+    // Sample availability: rooms left for the chosen nights, never more than a type has.
+    // The Gator Den, the only one of its kind, is booked at weekends.
+    function roomsLeft(room) {
+        const nights = nightList(state.checkIn, state.checkOut);
+        const weekend = nights.some((d) => weekday(d) === 5 || weekday(d) === 6);
+        const sample = { lc: weekend ? 2 : 4, gd: weekend ? 0 : 1, kt: 2, cl: weekend ? 1 : 3 };
+        return Math.min(sample[room.id], room.count || Infinity);
+    }
+
+    /* =========================
+       DATES
+       Calendar dates are "YYYY-MM-DD" strings, worked out in UTC so that
+       daylight-saving changes can't shift a day.
+       ========================= */
+    const DAY_MS = 86400000;
+    const toMs = (d) => { const [y, m, day] = d.split("-").map(Number); return Date.UTC(y, m - 1, day); };
+    const toIso = (ms) => new Date(ms).toISOString().slice(0, 10);
+    const addDays = (d, n) => toIso(toMs(d) + n * DAY_MS);
+    const nightsBetween = (a, b) => Math.round((toMs(b) - toMs(a)) / DAY_MS);
+    const weekday = (d) => new Date(toMs(d)).getUTCDay();
+    const fmt = (d, opts) => new Date(toMs(d)).toLocaleDateString("en-US", Object.assign({ timeZone: "UTC" }, opts));
+    const fmtShort = (d) => fmt(d, { weekday: "short", month: "short", day: "numeric" });
+    const fmtLong = (d) => fmt(d, { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+    const monthOf = (d) => d.slice(0, 8) + "01";
+
+    // The motel's clock: today's date and the time in Florida (Eastern time),
+    // whatever time zone the guest's phone or computer is set to
+    const MOTEL_TZ = "America/New_York";
+
+    function motelNow() {
+        const parts = {};
+        new Intl.DateTimeFormat("en-US", {
+            timeZone: MOTEL_TZ, year: "numeric", month: "2-digit", day: "2-digit",
+            hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+        }).formatToParts(new Date()).forEach((p) => { parts[p.type] = p.value; });
+        return {
+            date: parts.year + "-" + parts.month + "-" + parts.day,
+            minutes: (Number(parts.hour) % 24) * 60 + Number(parts.minute)
+        };
+    }
+
+    function nightList(a, b) {
+        const out = [];
+        for (let d = a; d < b; d = addDays(d, 1)) out.push(d);
+        return out;
+    }
+
+    const TODAY = motelNow().date;
+    const LAST_DAY = addDays(TODAY, DAYS_AHEAD);
+    const FULL_NIGHTS = new Set(FULL_NIGHT_OFFSETS.map((n) => addDays(TODAY, n)));
+
+    /* =========================
+       MONEY (worked out in cents)
+       ========================= */
+    const money = (cents) => "$" + (cents / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const pct = (rate) => Math.round(rate * 1000) / 10 + "%";
+
+    function quote(room) {
+        const nights = nightsBetween(state.checkIn, state.checkOut);
+        const sub = room.rate * 100 * nights;
+        const taxes = TAXES.map((t) => ({ name: t.name, rate: t.rate, amount: Math.round(sub * t.rate) }));
+        const total = sub + taxes.reduce((sum, t) => sum + t.amount, 0);
+        const night = room.rate * 100;
+        const oneNight = night + TAXES.reduce((sum, t) => sum + Math.round(night * t.rate), 0);
+        return { nights, sub, taxes, total, oneNight, balance: total - oneNight };
+    }
+
+    /* =========================
+       STATE AND HELPERS
+       ========================= */
+    const state = {
+        step: "dates",
+        checkIn: null,
+        checkOut: null,
+        editing: "in",             // which date the next day chosen on the calendar sets: "in" or "out"
+        viewMonth: monthOf(TODAY),
+        adults: 2,
+        children: 0,
+        roomId: null,
+        guest: {},
+        conf: null,
+        bookDelay: 1200            // the pretend wait for Stripe after "Book now"
+    };
+
+    const $ = (sel, root = document) => root.querySelector(sel);
+    const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+    const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const plural = (n, word, many) => n + " " + (n === 1 ? word : (many || word + "s"));
+    const room = () => ROOMS.find((r) => r.id === state.roomId);
+    const wideQuery = window.matchMedia("(min-width: 961px)");     // wide enough for the summary beside the form
+    const isWide = () => wideQuery.matches;
+
+    function guestsText() {
+        let text = plural(state.adults, "adult");
+        if (state.children) text += ", " + plural(state.children, "child", "children");
+        return text;
+    }
+
+    // Free cancellation ends at 3 PM Eastern time, CANCEL_DAYS days before check-in
+    function cancelDeadline() {
+        const day = addDays(state.checkIn, -CANCEL_DAYS);
+        const now = motelNow();
+        return { day, past: now.date > day || (now.date === day && now.minutes >= CANCEL_MINUTES) };
+    }
+
+    const CAMERA = '<svg viewBox="0 0 24 24" width="40" height="40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg>';
+
+    /* =========================
+       STEPS
+       ========================= */
+    const STEPS = ["dates", "rooms", "details", "book", "done"];
+
+    function go(step, options = {}) {
+        state.step = step;
+
+        STEPS.forEach((s) => { document.getElementById("step-" + s).hidden = (s !== step); });
+        updateStepper();
+
+        if (step === "rooms") renderRooms();
+        if (step === "details" || step === "book") renderSummaries();
+        if (step === "book") renderBook();
+        if (step === "done") renderDone();
+
+        window.scrollTo(0, 0);
+
+        if (options.focus !== false) {
+            const heading = document.getElementById("h-" + step);
+            if (heading) heading.focus();      // scrolls down to it when it starts below the screen
+        }
+    }
+
+    function updateStepper() {
+        const current = STEPS.indexOf(state.step);
+        $$(".stepper li").forEach((li, i) => {
+            const done = i < current;
+            li.classList.toggle("done", done);
+            if (i === current) li.setAttribute("aria-current", "step");
+            else li.removeAttribute("aria-current");
+            $(".step-state", li).textContent = done ? " (done)" : (i === current ? " (current step)" : "");
+        });
+    }
+
+    document.addEventListener("click", (event) => {
+        const target = event.target.closest("[data-go]");
+        if (target) go(target.dataset.go);
+    });
+
+    /* =========================
+       PHOTO CAROUSEL
+       ========================= */
+    function initCarousel(root, autoplay) {
+        const track = $(".car-track", root);
+        const slides = $$(".car-slide", root);
+        const dotsBox = $(".car-dots", root);
+        const counter = $(".car-count", root);
+        const pauseBtn = $(".car-pause", root);
+        const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        let index = 0;
+        let timer = null;
+        let stopped = !autoplay || reduceMotion;   // stopped for good: Pause pressed, or the visitor used the carousel
+
+        dotsBox.innerHTML = slides.map((_, i) => '<button type="button" aria-label="Show photo ' + (i + 1) + " of " + slides.length + '"></button>').join("");
+        const dots = $$("button", dotsBox);
+
+        slides.forEach((slide, i) => {
+            slide.setAttribute("role", "group");
+            slide.setAttribute("aria-roledescription", "slide");
+            slide.setAttribute("aria-label", (i + 1) + " of " + slides.length);
+        });
+
+        function show(i) {
+            index = (i + slides.length) % slides.length;
+            track.style.transform = "translateX(" + (-index * 100) + "%)";
+            slides.forEach((slide, k) => slide.setAttribute("aria-hidden", k === index ? "false" : "true"));
+            dots.forEach((dot, k) => dot.setAttribute("aria-current", k === index ? "true" : "false"));
+            if (counter) counter.textContent = (index + 1) + " / " + slides.length;
+        }
+
+        function pauseTimer() { clearInterval(timer); timer = null; }
+
+        function startTimer() {
+            if (stopped || timer) return;
+            timer = setInterval(() => {
+                if (root.offsetParent !== null) show(index + 1);   // only while it's on screen
+            }, 5000);
+        }
+
+        function stopForGood() {
+            stopped = true;
+            pauseTimer();
+            track.setAttribute("aria-live", "polite");
+            if (pauseBtn) pauseBtn.textContent = "Play";
+        }
+
+        function userMove(i) { stopForGood(); show(i); }
+
+        $(".prev", root).addEventListener("click", () => userMove(index - 1));
+        $(".next", root).addEventListener("click", () => userMove(index + 1));
+        dots.forEach((dot, i) => dot.addEventListener("click", () => userMove(i)));
+
+        root.addEventListener("keydown", (event) => {
+            if (event.key === "ArrowLeft") { event.preventDefault(); userMove(index - 1); }
+            if (event.key === "ArrowRight") { event.preventDefault(); userMove(index + 1); }
+        });
+
+        // Swiping: a sideways drag of 40px or more turns the photo
+        const viewport = $(".car-viewport", root);
+        let startX = null;
+        viewport.addEventListener("pointerdown", (event) => { startX = event.clientX; });
+        viewport.addEventListener("pointercancel", () => { startX = null; });
+        viewport.addEventListener("pointerup", (event) => {
+            if (startX === null) return;
+            const dx = event.clientX - startX;
+            startX = null;
+            if (Math.abs(dx) >= 40) userMove(index + (dx < 0 ? 1 : -1));
+        });
+
+        if (pauseBtn) {
+            if (stopped) pauseBtn.hidden = true;
+            pauseBtn.addEventListener("click", () => {
+                if (stopped) {
+                    stopped = false;
+                    pauseBtn.textContent = "Pause";
+                    track.setAttribute("aria-live", "off");
+                    show(index + 1);
+                    startTimer();
+                } else {
+                    stopForGood();
+                }
+            });
+        }
+
+        // Pointing at it or tabbing into it pauses the turning; leaving starts it again
+        root.addEventListener("mouseenter", pauseTimer);
+        root.addEventListener("mouseleave", startTimer);
+        root.addEventListener("focusin", pauseTimer);
+        root.addEventListener("focusout", (event) => { if (!root.contains(event.relatedTarget)) startTimer(); });
+
+        show(0);
+        startTimer();
+    }
+
+    /* =========================
+       STEP 1: CALENDAR
+       Choose the check-in day, then the check-out day. After that, a later
+       day changes only the check-out and an earlier day the check-in; the two
+       date boxes choose which date the next day changes. Arrow keys move
+       between days, Page Up and Page Down change the month.
+       ========================= */
+    const calBody = $("#cal-body");
+    const calHint = $("#cal-hint");
+
+    // The latest day that can be the check-out for the chosen check-in:
+    // the first full night after it (that morning is fine), or the longest stay.
+    function checkoutLimit() {
+        let limit = addDays(state.checkIn, MAX_NIGHTS);
+        for (let d = addDays(state.checkIn, 1); d < limit; d = addDays(d, 1)) {
+            if (FULL_NIGHTS.has(d)) { limit = d; break; }
+        }
+        return limit < LAST_DAY ? limit : LAST_DAY;
+    }
+
+    // True while the next day chosen sets the check-out
+    function pickingCheckout() { return Boolean(state.checkIn) && state.editing === "out"; }
+
+    // Whether a stay from day a to day b can be booked online:
+    // no full night, no longer than the longest stay, not past the last day
+    function rangeOk(a, b) {
+        if (b <= a || b > LAST_DAY || nightsBetween(a, b) > MAX_NIGHTS) return false;
+        return nightList(a, b).every((d) => !FULL_NIGHTS.has(d));
+    }
+
+    // Why a day can't be chosen right now ("" when it can)
+    function dayBlock(d) {
+        if (d < TODAY) return "past";
+        if (pickingCheckout() && d > state.checkIn) {
+            return d > checkoutLimit() ? "out of range" : "";
+        }
+        if (d >= LAST_DAY) return "too far";       // the last day can only be a check-out
+        return FULL_NIGHTS.has(d) ? "full" : "";
+    }
+
+    function renderCalendar() {
+        const [y, m] = state.viewMonth.split("-").map(Number);
+        const first = Date.UTC(y, m - 1, 1);
+        const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
+        const startDay = new Date(first).getUTCDay();
+
+        $("#cal-month").textContent = new Date(first).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
+        $("#cal-prev").disabled = state.viewMonth <= monthOf(TODAY);
+        $("#cal-next").disabled = state.viewMonth >= monthOf(LAST_DAY);
+
+        let html = "";
+        let day = 1 - startDay;
+        while (day <= daysInMonth) {
+            html += "<tr>";
+            for (let col = 0; col < 7; col++, day++) {
+                if (day < 1 || day > daysInMonth) { html += "<td></td>"; continue; }
+                const d = toIso(Date.UTC(y, m - 1, day));
+                const block = dayBlock(d);
+                const isStart = d === state.checkIn;
+                const isEnd = d === state.checkOut;
+                const inRange = state.checkIn && state.checkOut && d > state.checkIn && d < state.checkOut;
+
+                const tdClass = inRange ? "in-range" : (isStart && state.checkOut ? "range-start" : (isEnd ? "range-end" : ""));
+                // A full night is struck through, except when its morning can be the check-out
+                const fullNight = FULL_NIGHTS.has(d) && block !== "past";
+                const struck = fullNight && Boolean(block) && !isEnd;
+
+                const classes = ["day"];
+                if (d === TODAY) classes.push("is-today");
+                if (struck) classes.push("is-full");
+                if (isStart) classes.push("is-start");
+                if (isEnd) classes.push("is-end");
+
+                let label = fmtLong(d);
+                if (d === TODAY) label += ", today";
+                if (isStart) label += ", your check-in";
+                if (isEnd) label += ", your check-out";
+                if (fullNight) label += struck ? ", full" : ", check-out only, that night is full";
+
+                html += '<td class="' + tdClass + '"><button type="button" class="' + classes.join(" ") + '" data-date="' + d +
+                        '" tabindex="-1" aria-label="' + label + '"' + (block ? ' aria-disabled="true"' : "") +
+                        (isStart || isEnd ? ' aria-pressed="true"' : "") + ">" + day + "</button></td>";
+            }
+            html += "</tr>";
+        }
+        calBody.innerHTML = html;
+
+        // One day takes the Tab stop: the date being changed, today, or the first open day
+        const editingDay = state.editing === "in" ? state.checkIn : (state.checkOut || state.checkIn);
+        const tabDay = $('.day[data-date="' + editingDay + '"]', calBody) ||
+                       $(".day.is-today", calBody) ||
+                       $('.day:not([aria-disabled="true"])', calBody) ||
+                       $(".day", calBody);
+        if (tabDay) tabDay.tabIndex = 0;
+    }
+
+    function renderDateBoxes() {
+        const valIn = $("#val-in");
+        const valOut = $("#val-out");
+        valIn.textContent = state.checkIn ? fmtShort(state.checkIn) : "Add date";
+        valIn.classList.toggle("empty", !state.checkIn);
+        valOut.textContent = state.checkOut ? fmtShort(state.checkOut) : "Add date";
+        valOut.classList.toggle("empty", !state.checkOut);
+        $("#box-in").setAttribute("aria-pressed", String(!pickingCheckout()));
+        $("#box-out").setAttribute("aria-pressed", String(pickingCheckout()));
+        $("#clear-dates").hidden = !state.checkIn;
+
+        const stay = state.checkIn && state.checkOut
+            ? plural(nightsBetween(state.checkIn, state.checkOut), "night") + ": " + fmtShort(state.checkIn) + " to " + fmtShort(state.checkOut) + ". "
+            : "";
+        if (pickingCheckout()) calHint.textContent = stay ? stay + "Choose another day to change your check-out." : "Now choose your check-out day.";
+        else calHint.textContent = stay ? stay + "Choose a day to change your check-in." : "Choose your check-in day.";
+    }
+
+    // Says why a day can't be chosen
+    function explainBlock(block, d) {
+        if (block === "past") calHint.textContent = fmtShort(d) + " has already passed.";
+        if (block === "too far") calHint.textContent = "Online bookings go up to a year ahead. For later dates, please call us at (352) 628-2602.";
+        if (block === "full") calHint.textContent = fmtShort(d) + " is full. Please choose another day.";
+        if (block === "out of range") {
+            const limit = checkoutLimit();
+            if (FULL_NIGHTS.has(limit)) calHint.textContent = "The night of " + fmtShort(limit) + " is full, so check out by that morning, or choose new dates.";
+            else if (limit === LAST_DAY) calHint.textContent = "Online bookings go up to a year ahead.";
+            else calHint.textContent = "Online stays are up to " + MAX_NIGHTS + " nights. For longer stays, please call us.";
+        }
+    }
+
+    function pickDay(d) {
+        const block = dayBlock(d);
+        if (block) { explainBlock(block, d); return; }
+
+        if (pickingCheckout() && d > state.checkIn) {
+            state.checkOut = d;                 // a later day changes only the check-out
+        } else {
+            // A new check-in. The check-out stays when the stay still works.
+            if (!(state.checkOut && rangeOk(d, state.checkOut))) state.checkOut = null;
+            state.checkIn = d;
+        }
+        state.editing = "out";
+        state.roomId = null;
+        $("#search-error").hidden = true;
+        renderCalendar();
+        renderDateBoxes();
+        const again = $('.day[data-date="' + d + '"]', calBody);
+        if (again) { $$(".day", calBody).forEach((b) => { b.tabIndex = -1; }); again.tabIndex = 0; again.focus(); }
+    }
+
+    function focusDay(d) {
+        if (d < TODAY) d = TODAY;
+        if (d > LAST_DAY) d = LAST_DAY;
+        if (monthOf(d) !== state.viewMonth) { state.viewMonth = monthOf(d); renderCalendar(); }
+        const button = $('.day[data-date="' + d + '"]', calBody);
+        if (!button) return;
+        $$(".day", calBody).forEach((b) => { b.tabIndex = -1; });
+        button.tabIndex = 0;
+        button.focus();
+    }
+
+    calBody.addEventListener("click", (event) => {
+        const button = event.target.closest(".day");
+        if (button) pickDay(button.dataset.date);
+    });
+
+    calBody.addEventListener("keydown", (event) => {
+        const button = event.target.closest(".day");
+        if (!button) return;
+        const d = button.dataset.date;
+        const moves = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7, Home: -weekday(d), End: 6 - weekday(d) };
+        if (event.key in moves) {
+            event.preventDefault();
+            focusDay(addDays(d, moves[event.key]));
+        } else if (event.key === "PageUp" || event.key === "PageDown") {
+            event.preventDefault();
+            const [y, m, day] = d.split("-").map(Number);
+            const shift = event.key === "PageUp" ? -1 : 1;
+            const lastOfTarget = new Date(Date.UTC(y, m - 1 + shift + 1, 0)).getUTCDate();
+            focusDay(toIso(Date.UTC(y, m - 1 + shift, Math.min(day, lastOfTarget))));
+        }
+    });
+
+    function changeMonth(shift) {
+        const [y, m] = state.viewMonth.split("-").map(Number);
+        state.viewMonth = toIso(Date.UTC(y, m - 1 + shift, 1));
+        renderCalendar();
+    }
+
+    $("#cal-prev").addEventListener("click", () => changeMonth(-1));
+    $("#cal-next").addEventListener("click", () => changeMonth(1));
+
+    // The two date boxes choose which date the next day changes
+    function editDate(which) {
+        state.editing = which === "out" && state.checkIn ? "out" : "in";
+        const show = state.editing === "in" ? state.checkIn : (state.checkOut || state.checkIn);
+        if (show) state.viewMonth = monthOf(show);
+        renderCalendar();
+        renderDateBoxes();
+    }
+
+    $("#box-in").addEventListener("click", () => editDate("in"));
+    $("#box-out").addEventListener("click", () => editDate("out"));
+
+    $("#clear-dates").addEventListener("click", () => {
+        state.checkIn = null;
+        state.checkOut = null;
+        state.editing = "in";
+        state.roomId = null;
+        renderCalendar();
+        renderDateBoxes();
+        focusDay(TODAY);
+    });
+
+    $("#search-form").addEventListener("submit", (event) => {
+        event.preventDefault();
+        const error = $("#search-error");
+        if (!state.checkIn || !state.checkOut) {
+            error.textContent = !state.checkIn ? "Please choose your check-in day on the calendar." : "Please choose your check-out day on the calendar.";
+            error.hidden = false;
+            return;
+        }
+        error.hidden = true;
+        state.adults = Number($("#adults").value);
+        state.children = Number($("#children").value);
+        go("rooms");
+    });
+
+    /* =========================
+       STEP 2: ROOMS
+       ========================= */
+    // The owner's room photos show no caption (their choice, 2026-12-02). The alt text
+    // describes each one for screen readers.
+    function slideHTML(p) {
+        if (p.img) {
+            return '<figure class="car-slide"><img src="' + IMG[p.img] + '" alt="' + esc(p.alt) + '" draggable="false"></figure>';
+        }
+        return '<figure class="car-slide ph-slide"><div class="ph-inner">' + CAMERA + "<p><strong>" + esc(p.ph) +
+               '</strong> <span class="sample-tag">Sample</span></p><p class="ph-small">Your photo of this room goes here</p></div></figure>';
+    }
+
+    function roomCardHTML(r, left) {
+        const q = quote(r);
+        return '<article class="room-card glass" aria-labelledby="rn-' + r.id + '">' +
+            '<div class="carousel" role="region" aria-roledescription="carousel" aria-label="Photos of the ' + esc(r.name) + '">' +
+                '<div class="car-viewport"><div class="car-track" aria-live="polite">' + r.photos.map(slideHTML).join("") + "</div></div>" +
+                '<button type="button" class="car-btn prev" aria-label="Previous photo">‹</button>' +
+                '<button type="button" class="car-btn next" aria-label="Next photo">›</button>' +
+                '<span class="car-count" aria-hidden="true"></span><div class="car-dots"></div>' +
+            "</div>" +
+            '<div class="room-body">' +
+                '<h3 id="rn-' + r.id + '">' + esc(r.name) + "</h3>" +
+                '<p class="room-facts">' + esc(r.beds) + " · Sleeps " + r.sleeps + ' <span class="sample-tag">Sample</span></p>' +
+                '<ul class="amenities" aria-label="In the room">' + r.amenities.map((a) => "<li>" + esc(a) + "</li>").join("") + "</ul>" +
+                '<div class="room-buy">' +
+                    '<div><p class="rate"><strong>$' + r.rate + "</strong> a night</p>" +
+                    '<p class="stay-total">' + plural(q.nights, "night") + ": " + money(q.sub) + " + tax</p>" +
+                    (left <= 2 ? '<p class="left">Only ' + left + " left for your dates</p>" : "") + "</div>" +
+                    '<button type="button" class="button" data-room="' + r.id + '">Choose this room<span class="sr-only">: ' + esc(r.name) + "</span></button>" +
+                "</div>" +
+            "</div>" +
+        "</article>";
+    }
+
+    function renderRooms() {
+        const guests = state.adults + state.children;
+        const nights = nightsBetween(state.checkIn, state.checkOut);
+        const open = [];
+        const soldOut = [];
+        const tooSmall = [];
+
+        ROOMS.forEach((r) => {
+            if (r.sleeps < guests) { tooSmall.push(r); return; }
+            const left = roomsLeft(r);
+            if (left > 0) open.push({ r, left });
+            else soldOut.push(r);
+        });
+
+        $("#rooms-stay").innerHTML = "<strong>" + fmtShort(state.checkIn) + " to " + fmtShort(state.checkOut) + "</strong> · " +
+            plural(nights, "night") + " · " + guestsText();
+
+        $("#rooms-sub").textContent = open.length
+            ? (open.length === 1 ? "1 type of room is" : open.length + " types of room are") + " free for your dates. Prices are per room, per night, before tax."
+            : "Sorry, no rooms are free for these dates and guests.";
+
+        const list = $("#room-list");
+        list.innerHTML = open.map((o) => roomCardHTML(o.r, o.left)).join("");
+        $$(".carousel", list).forEach((c) => initCarousel(c, false));
+
+        const notes = [];
+        if (soldOut.length) notes.push("<p><strong>Full for your dates:</strong> " + soldOut.map((r) => esc(r.name)).join(", ") + ". Try other dates, or call us at " + PHONE_LINK + ".</p>");
+        if (tooSmall.length) notes.push("<p><strong>Sleeps fewer than " + guests + ":</strong> " + tooSmall.map((r) => esc(r.name)).join(", ") + ". For a bigger group, book two rooms or call us at " + PHONE_LINK + ".</p>");
+        if (!open.length) notes.push('<p><button type="button" class="button" data-go="dates">Change dates or guests</button></p>');
+
+        const notesBox = $("#rooms-notes");
+        notesBox.innerHTML = notes.join("");
+        notesBox.hidden = notes.length === 0;
+    }
+
+    // "Choose this room"
+    $("#room-list").addEventListener("click", (event) => {
+        const choose = event.target.closest("[data-room]");
+        if (!choose) return;
+        state.roomId = choose.dataset.room;
+        go("details");
+    });
+
+    /* =========================
+       STAY SUMMARY (steps 3 and 4)
+       Open beside the form on wide screens; a one-line bar above it on
+       narrow ones, which opens to show the details.
+       ========================= */
+    function summaryHTML() {
+        const r = room();
+        const q = quote(r);
+        const first = r.photos[0];
+        const thumb = first.img
+            ? '<img class="sum-thumb" src="' + IMG[first.img] + '" alt="">'
+            : '<div class="sum-thumb ph" aria-hidden="true">Room photo goes here</div>';
+
+        return '<details class="sum"' + (isWide() ? " open" : "") + ">" +
+            '<summary><span class="sum-title">Your stay</span><span class="sum-total">' + money(q.total) + '</span><span class="chev" aria-hidden="true">▾</span></summary>' +
+            '<div class="sum-body">' + thumb +
+                '<p class="sum-room">' + esc(r.name) + ' <span class="sample-tag">Sample</span></p>' +
+                '<dl class="sum-list">' +
+                    "<dt>Check in</dt><dd>" + fmtShort(state.checkIn) + ", from " + CHECK_IN_TIME + "</dd>" +
+                    "<dt>Check out</dt><dd>" + fmtShort(state.checkOut) + ", by " + CHECK_OUT_TIME + "</dd>" +
+                    "<dt>Guests</dt><dd>" + guestsText() + "</dd>" +
+                "</dl>" +
+                '<p class="sum-edit"><button type="button" class="link-btn" data-go="dates">Change dates</button><button type="button" class="link-btn" data-go="rooms">Change room</button></p>' +
+                '<table class="price-table"><caption class="sr-only">Price</caption><tbody>' +
+                    '<tr><th scope="row">' + plural(q.nights, "night") + " × $" + r.rate + "</th><td>" + money(q.sub) + "</td></tr>" +
+                    q.taxes.map((t) => '<tr><th scope="row">' + t.name + " (" + pct(t.rate) + ")</th><td>" + money(t.amount) + "</td></tr>").join("") +
+                    '<tr class="total"><th scope="row">Total</th><td>' + money(q.total) + "</td></tr>" +
+                    '<tr class="if-deposit"><th scope="row">Deposit when you book</th><td>' + money(q.oneNight) + "</td></tr>" +
+                    '<tr class="if-deposit"><th scope="row">Due at check-in</th><td>' + money(q.balance) + "</td></tr>" +
+                    '<tr class="if-card"><th scope="row">Due at check-in</th><td>' + money(q.total) + "</td></tr>" +
+                "</tbody></table>" +
+                '<p class="sum-note">Sample rates and tax rates.</p>' +
+            "</div>" +
+        "</details>";
+    }
+
+    function renderSummaries() {
+        const html = summaryHTML();
+        $$(".step:not([hidden]) .summary").forEach((aside) => { aside.innerHTML = html; });
+    }
+
+    /* =========================
+       STEP 3: GUEST DETAILS AND FORM CHECKS
+       Every problem shows next to its box and in a list at the top. After the
+       first try, each box is checked again as the guest types.
+       ========================= */
+    const CHECKS = {
+        "f-first": (v) => v.trim() ? "" : "Enter your first name.",
+        "f-last": (v) => v.trim() ? "" : "Enter your last name.",
+        "f-email": (v) => {
+            if (!v.trim()) return "Enter your email address.";
+            return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim()) ? "" : "Enter an email address like name@example.com.";
+        },
+        "f-phone": (v) => {
+            const digits = v.replace(/\D/g, "");
+            if (!digits) return "Enter your mobile phone number.";
+            const ok = v.trim().startsWith("+")
+                ? digits.length >= 8 && digits.length <= 15
+                : digits.length === 10 || (digits.length === 11 && digits[0] === "1");
+            return ok ? "" : "Enter a 10-digit phone number with the area code, like (352) 555-0123.";
+        }
+    };
+
+    let detailsTried = false;
+
+    function checkField(id) {
+        const input = document.getElementById(id);
+        const message = CHECKS[id](input.value);
+        const error = document.getElementById("e-" + id.slice(2));
+        input.setAttribute("aria-invalid", message ? "true" : "false");
+        error.textContent = message;
+        error.hidden = !message;
+        return message;
+    }
+
+    function submitDetails() {
+        detailsTried = true;
+        const problems = Object.keys(CHECKS).map((id) => ({ id, message: checkField(id) })).filter((p) => p.message);
+        const summaryBox = $("#details-errors");
+
+        if (problems.length) {
+            summaryBox.innerHTML = "<h3>Please fix " + (problems.length === 1 ? "this" : "these " + problems.length + " things") + ":</h3><ul>" +
+                problems.map((p) => '<li><a href="#' + p.id + '" data-field="' + p.id + '">' + p.message + "</a></li>").join("") + "</ul>";
+            summaryBox.hidden = false;
+            summaryBox.focus();
+            return false;
+        }
+
+        summaryBox.hidden = true;
+        state.guest = {
+            first: $("#f-first").value.trim(),
+            last: $("#f-last").value.trim(),
+            email: $("#f-email").value.trim(),
+            phone: $("#f-phone").value.trim()
+        };
+        go("book");
+        return true;
+    }
+
+    $("#details-form").addEventListener("submit", (event) => {
+        event.preventDefault();
+        submitDetails();
+    });
+
+    Object.keys(CHECKS).forEach((id) => {
+        document.getElementById(id).addEventListener("input", () => { if (detailsTried) checkField(id); });
+    });
+
+    // A US number typed as ten digits is tidied up as (352) 555-0123
+    $("#f-phone").addEventListener("blur", (event) => {
+        const digits = event.target.value.replace(/\D/g, "");
+        if (!event.target.value.trim().startsWith("+") && digits.length === 10) {
+            event.target.value = "(" + digits.slice(0, 3) + ") " + digits.slice(3, 6) + "-" + digits.slice(6);
+        }
+    });
+
+    $("#details-errors").addEventListener("click", (event) => {
+        const link = event.target.closest("[data-field]");
+        if (!link) return;
+        event.preventDefault();
+        document.getElementById(link.dataset.field).focus();
+    });
+
+    /* =========================
+       STEP 4: RULES, CARD, BOOK
+       ========================= */
+    function renderBook() {
+        const q = quote(room());
+        const deadline = cancelDeadline();
+        const charge = money(q.oneNight);
+        // Once the free cancellation time has passed, cancelling costs the same as not arriving
+        const cancelLines = deadline.past
+            ? "<li><strong>Your stay starts within " + CANCEL_DAYS + " days,</strong> so the free cancellation time has passed.</li>" +
+              '<li class="if-card"><strong>Charge if you cancel or don\'t arrive: ' + charge + "</strong>, one night plus tax.</li>" +
+              '<li class="if-deposit"><strong>If you cancel or don\'t arrive,</strong> the deposit isn\'t refunded.</li>'
+            : "<li><strong>Free cancellation until " + CANCEL_TIME + " on " + fmtShort(deadline.day) + "</strong>, " + CANCEL_DAYS + " days before check-in.</li>" +
+              '<li class="if-card"><strong>No-show charge: ' + charge + "</strong>, one night plus tax, if you don't arrive and didn't cancel in time.</li>" +
+              '<li class="if-deposit"><strong>Cancel later than that, or don\'t arrive,</strong> and the deposit isn\'t refunded.</li>';
+
+        $("#policy-list").innerHTML =
+            '<li class="if-card"><strong>No charge today.</strong> Stripe keeps your card on file to hold your room.</li>' +
+            '<li class="if-deposit"><strong>Deposit today: ' + charge + "</strong>, the first night plus tax.</li>" +
+            cancelLines +
+            '<li class="if-card">You pay for your stay, ' + money(q.total) + ", at check-in.</li>" +
+            '<li class="if-deposit">The rest, ' + money(q.balance) + ", is due at check-in.</li>" +
+            "<li>Check-in from " + CHECK_IN_TIME + ". Check-out by " + CHECK_OUT_TIME + ".</li>";
+
+        $("#due-total").textContent = money(q.total);
+        $("#due-deposit").textContent = money(q.oneNight);
+    }
+
+    function setAgreeError(show) {
+        $("#f-agree").setAttribute("aria-invalid", show ? "true" : "false");
+        $("#e-agree").hidden = !show;
+    }
+
+    $("#f-agree").addEventListener("change", (event) => { if (event.target.checked) setAgreeError(false); });
+
+    $("#book-form").addEventListener("submit", (event) => {
+        event.preventDefault();
+        if (!$("#f-agree").checked) {
+            setAgreeError(true);
+            $("#f-agree").focus();
+            return;
+        }
+        const button = $("#book-btn");
+        button.disabled = true;
+        button.classList.add("busy");
+        setTimeout(() => {
+            button.disabled = false;
+            button.classList.remove("busy");
+            state.conf = newConfirmation();
+            go("done");
+        }, state.bookDelay);
+    });
+
+    function newConfirmation() {
+        const letters = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
+        let code = "MR-";
+        for (let i = 0; i < 5; i++) code += letters[Math.floor(Math.random() * letters.length)];
+        return code;
+    }
+
+    /* =========================
+       STEP 5: CONFIRMATION
+       ========================= */
+    function renderDone() {
+        const r = room();
+        const q = quote(r);
+        const g = state.guest;
+        const deadline = cancelDeadline();
+        const charge = money(q.oneNight);
+        const freeUntil = "Free cancellation until " + CANCEL_TIME + " on " + fmtLong(deadline.day);
+        const passed = "Your stay starts within " + CANCEL_DAYS + " days, so the free cancellation time has passed.";
+
+        $("#done-panel").innerHTML =
+            '<div class="done-check" aria-hidden="true">✓</div>' +
+            '<h2 id="h-done" tabindex="-1">You\'re booked, ' + esc(g.first) + "!</h2>" +
+            '<p class="conf-label">Your confirmation number</p>' +
+            '<p class="conf-number">' + state.conf + "</p>" +
+            "<p>We emailed your confirmation to <strong>" + esc(g.email) + "</strong>.</p>" +
+            '<dl class="done-list">' +
+                "<dt>Room</dt><dd>" + esc(r.name) + "</dd>" +
+                "<dt>Check in</dt><dd>" + fmtLong(state.checkIn) + ", from " + CHECK_IN_TIME + "</dd>" +
+                "<dt>Check out</dt><dd>" + fmtLong(state.checkOut) + ", by " + CHECK_OUT_TIME + "</dd>" +
+                "<dt>Guests</dt><dd>" + guestsText() + "</dd>" +
+                "<dt>Total with tax</dt><dd>" + money(q.total) + "</dd>" +
+                '<dt class="if-card">Card</dt><dd class="if-card">Visa ending in 4242 is on file. Nothing was charged today.</dd>' +
+                '<dt class="if-deposit">Deposit paid</dt><dd class="if-deposit">' + money(q.oneNight) + " with Visa ending in 4242</dd>" +
+                '<dt class="if-deposit">Due at check-in</dt><dd class="if-deposit">' + money(q.balance) + "</dd>" +
+            "</dl>" +
+            '<p class="done-policy if-card">' + (deadline.past
+                ? passed + " If you cancel or don't arrive, we charge " + charge + ", one night plus tax, to your card."
+                : freeUntil + ". After that, or if you don't arrive, we charge " + charge + ", one night plus tax, to your card.") + "</p>" +
+            '<p class="done-policy if-deposit">' + (deadline.past
+                ? passed + " If you cancel or don't arrive, we keep your " + charge + " deposit."
+                : freeUntil + ", with your deposit refunded. After that, or if you don't arrive, we keep the " + charge + " deposit.") + "</p>" +
+            "<p>Need to change or cancel? Call us at " + PHONE_LINK + ".</p>" +
+            '<div class="actions center">' +
+                '<button type="button" class="button-ghost" id="print-btn">Print this page</button>' +
+                '<a class="button" href="/" target="_blank" rel="noopener">Back to MacRae\'s website</a>' +
+            "</div>" +
+            '<p class="restart"><button type="button" class="link-btn" id="restart-btn">Start the mockup again</button></p>';
+
+        $("#print-btn").addEventListener("click", () => { try { window.print(); } catch (e) { /* printing blocked in a preview frame */ } });
+        $("#restart-btn").addEventListener("click", restart);
+    }
+
+    function restart() {
+        state.checkIn = null;
+        state.checkOut = null;
+        state.editing = "in";
+        state.roomId = null;
+        state.guest = {};
+        state.conf = null;
+        state.viewMonth = monthOf(TODAY);
+        $("#details-form").reset();
+        $("#book-form").reset();
+        detailsTried = false;
+        $$("#details-form [aria-invalid]").forEach((el) => el.removeAttribute("aria-invalid"));
+        $$("#details-form .field-error").forEach((el) => { el.hidden = true; });
+        $("#details-errors").hidden = true;
+        setAgreeError(false);
+        renderCalendar();
+        renderDateBoxes();
+        go("dates");
+    }
+
+    /* =========================
+       POP-UP WINDOW (terms and conditions)
+       A button with data-dialog="<id>" opens the window with that id. The
+       × button, a click outside it, or the Esc key closes it.
+       ========================= */
+    function openDialog(dialog) { if (typeof dialog.showModal === "function") dialog.showModal(); else dialog.setAttribute("open", ""); }
+    function closeDialog(dialog) { if (typeof dialog.close === "function") dialog.close(); else dialog.removeAttribute("open"); }
+
+    document.addEventListener("click", (event) => {
+        const opener = event.target.closest("[data-dialog]");
+        const closer = event.target.closest("[data-close]");
+        if (opener) openDialog(document.getElementById(opener.dataset.dialog));
+        if (closer) closeDialog(closer.closest("dialog"));
+    });
+
+    $$("dialog").forEach((dialog) => dialog.addEventListener("click", (event) => { if (event.target === dialog) closeDialog(dialog); }));
+
+    /* =========================
+       MOCKUP PAYMENT-RULE SWITCH
+       ========================= */
+    $$('input[name="payrule"]').forEach((radio) => radio.addEventListener("change", () => {
+        document.body.classList.toggle("rule-card", radio.value === "card" && radio.checked);
+        document.body.classList.toggle("rule-deposit", radio.value === "deposit" && radio.checked);
+    }));
+
+    /* =========================
+       PAGE SET-UP
+       ========================= */
+    function fitPage() {
+        const root = document.documentElement.style;
+        root.setProperty("--bar-h", $(".bar").offsetHeight + "px");
+        root.setProperty("--win-h", window.innerHeight + "px");      // the summary beside the form fits the window
+        document.body.style.minHeight = window.innerHeight + "px";   // the footer sits at the bottom of short pages
+    }
+
+    $$("img[data-img]").forEach((img) => { img.src = IMG[img.dataset.img]; });
+    document.documentElement.style.setProperty("--bg-photo", 'url("' + IMG.aerial + '")');
+
+    initCarousel($(".main-car"), true);
+    renderCalendar();
+    renderDateBoxes();
+    updateStepper();
+    fitPage();
+    window.addEventListener("resize", fitPage);
+
+    // Turning a tablet or resizing the window: the summary opens when it moves
+    // beside the form and closes to its one-line bar when it moves above it
+    wideQuery.addEventListener("change", () => { $$(".sum").forEach((sum) => { sum.open = wideQuery.matches; }); });
+
+    // Starts the mockup at a later step with sample details, for screenshots and tests
+    function demo(step) {
+        let d = addDays(TODAY, 14);
+        while (weekday(d) !== 0) d = addDays(d, 1);   // a Sunday at least two weeks ahead: weeknights, so every room type is free
+        state.checkIn = d;
+        state.checkOut = addDays(d, 3);
+        state.editing = "out";
+        state.viewMonth = monthOf(d);
+        renderCalendar();
+        renderDateBoxes();
+        if (step === "dates") return;
+        if (step === "rooms") {
+            go("rooms", { focus: false });
+            return;
+        }
+        state.roomId = "cl";
+        if (step === "details" || step === "details-errors") {
+            go("details", { focus: false });
+            if (step === "details-errors") submitDetails();
+            return;
+        }
+        $("#f-first").value = "Pat";
+        $("#f-last").value = "Rivera";
+        $("#f-email").value = "pat@example.com";
+        $("#f-phone").value = "(352) 555-0123";
+        state.guest = { first: "Pat", last: "Rivera", email: "pat@example.com", phone: "(352) 555-0123" };
+        if (step === "book") return go("book", { focus: false });
+        state.conf = "MR-7Q4K2";
+        go("done", { focus: false });
+    }
+
+    const api = { state, go, pickDay, focusDay, demo, quote, ROOMS, TODAY, LAST_DAY, addDays, weekday, FULL_NIGHTS, nightsBetween, money };
+    if (window.MOCK_START) demo(window.MOCK_START);
+    if (typeof window.MOCK_TEST === "function") window.MOCK_TEST(api);
+})();
+</script>
+
+</body>
+</html>

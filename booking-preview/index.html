@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Booking system preview | MacRae's of Homosassa</title>
+<link rel="icon" href="/images/favicon.ico">
+<!-- Lists the booking mockups on the website's Netlify preview. booking-preview/build.ps1 copies it to
+     booking-preview/index.html with the date of the update. Links are from the site's root, so they
+     work with or without a slash after /booking-preview. -->
+<style>
+    :root {
+        --navy: #0D1A2A;
+        --navy-2: #17324D;
+        --accent: #F4A261;
+        --ink: #10202F;
+        --muted: #4A5A6A;
+        --line: #D5DCE4;
+        --page: #EEF2F5;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--page); color: var(--ink); font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif; line-height: 1.5; }
+    header { padding: 20px 16px 26px; background: var(--navy); border-bottom: 4px solid var(--accent); color: #fff; text-align: center; }
+    header img { display: block; height: 64px; width: auto; margin: 0 auto; }
+    h1 { margin: 12px 0 6px; font-size: 28px; line-height: 1.2; }
+    header p { max-width: 560px; margin: 0 auto; color: #DCE4EC; }
+    main { max-width: 900px; margin: 0 auto; padding: 8px 16px 32px; }
+    h2 { margin: 26px 0 12px; font-size: 21px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+    .card {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 18px;
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        color: inherit;
+        text-decoration: none;
+    }
+    .card:hover { border-color: var(--navy-2); box-shadow: 0 4px 14px rgba(16, 32, 47, .12); }
+    .card:focus-visible { outline: 3px solid var(--navy-2); outline-offset: 2px; }
+    .who { color: #8A4B14; font-size: 13px; font-weight: bold; letter-spacing: .05em; text-transform: uppercase; }
+    .card h3 { margin: 0; font-size: 19px; line-height: 1.3; }
+    .card p { margin: 0; color: var(--muted); }
+    .open { margin-top: auto; padding-top: 6px; color: var(--navy-2); font-weight: bold; }
+    .note { margin: 28px 0 0; padding: 14px 16px; background: #FFF6EC; border: 1px solid #F1D3B2; border-radius: 10px; }
+    footer { padding: 0 16px 32px; color: var(--muted); font-size: 15px; text-align: center; }
+    footer a { color: var(--navy-2); font-weight: bold; }
+</style>
+</head>
+<body>
+<header>
+    <img src="/booking-preview/img/logo.png" alt="MacRae's of Homosassa">
+    <h1>Booking system preview</h1>
+    <p>Clickable mockups of the new booking pages and staff screens. Nothing here books a room or a boat, or takes a card.</p>
+</header>
+
+<main>
+    <h2>Rooms</h2>
+    <div class="grid">
+        <a class="card" href="/booking-preview/rooms.html">
+            <span class="who">For guests</span>
+            <h3>Room booking page</h3>
+            <p>What opens from Book Your Stay: pick dates, choose a room, enter details and save a card.</p>
+            <span class="open">Open the page →</span>
+        </a>
+        <a class="card" href="/booking-preview/rooms-staff.html">
+            <span class="who">For the front desk</span>
+            <h3>Room chart and cleaning board</h3>
+            <p>The office's chart of every room, with phone bookings and check-ins, and the cleaners' board for a phone.</p>
+            <span class="open">Open the screens →</span>
+        </a>
+    </div>
+
+    <h2>Pontoons</h2>
+    <div class="grid">
+        <a class="card" href="/booking-preview/pontoons.html">
+            <span class="who">For renters</span>
+            <h3>Pontoon booking page</h3>
+            <p>What opens from Reserve a Pontoon: pick a day and a time, enter details and save a card.</p>
+            <span class="open">Open the page →</span>
+        </a>
+        <a class="card" href="/booking-preview/pontoons-staff.html">
+            <span class="who">For the bait house</span>
+            <h3>Boat chart and dock board</h3>
+            <p>The counter's chart of all 5 boats, and the dock board for a phone: send boats out, check them back in, add the fuel.</p>
+            <span class="open">Open the screens →</span>
+        </a>
+    </div>
+
+    <p class="note">These are mockups for testing and feedback. The bookings, names and phone numbers are samples, and the times, prices and rules aren't final. Nothing is saved: reloading a page starts it over.</p>
+</main>
+
+<footer>
+    <p><a href="/">Back to the website preview</a> · Updated December 3, 2026</p>
+</footer>
+</body>
+</html>

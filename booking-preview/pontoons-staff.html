@@ -1,0 +1,1568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MacRae's bait house: pontoon mockup</title>
+<!-- Clickable mockup of the bait house side of pontoon rentals: the boat chart and the dock board.
+     Sample boats, times, prices and rentals; nothing is saved. It runs on a sample clock that starts
+     at 12:20 PM, so there's always something on the water. build.ps1 puts the logo in. -->
+<style>
+    :root {
+        --navy: #17324D;
+        --accent: #F4A261;
+        --ink: #17212B;
+        --muted: #556677;
+        --line: #D3DCE4;
+        --line-soft: #E7ECF1;
+        --bg: #EEF2F5;
+        --panel: #FFFFFF;
+        --today: #FFF2E0;
+        --weekend: #F6F8FA;
+        --past: #E9EDF1;
+        --c-booked: #24496B;
+        --c-out: #1C6A4A;
+        --c-back: #657382;
+        --c-late: #B3392D;
+        --c-oos: #A23A2E;
+        --s-ready: #22784A;
+        --s-water: #24496B;
+        --s-prep: #B57600;
+        --radius: 12px;
+        --name-w: 170px;
+        --half: 72px;
+        --row: 46px;
+        color-scheme: light;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    h1, h2, h3 { margin: 0; line-height: 1.25; }
+    p { margin: 0; }
+    :focus-visible { outline: 3px solid #2F6FDE; outline-offset: 2px; }
+    /* The blue ring is too faint on the navy bar, so it's white there */
+    .top :focus-visible { outline-color: #fff; }
+    [hidden] { display: none !important; }
+    .sr-only { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+    .tag { display: inline-block; padding: 1px 7px; border-radius: 999px; background: #FDE7D3; color: #7A3E0E; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; vertical-align: middle; }
+
+    /* Top bar */
+    .top { position: sticky; top: 0; z-index: 30; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 8px 16px; background: var(--navy); color: #fff; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: .02em; }
+    .brand img { display: block; height: 34px; width: auto; }
+    .views { display: flex; gap: 6px; }
+    .views button { min-height: 44px; padding: 6px 16px; border: 1px solid rgba(255, 255, 255, .4); border-radius: 999px; background: transparent; color: #fff; font-weight: 600; }
+    .views button[aria-pressed="true"] { background: #fff; border-color: #fff; color: var(--navy); }
+    /* The mockup's own clock, so the owner can watch a boat become overdue. The real system uses the real time. */
+    .clock { display: flex; align-items: center; gap: 8px; margin-left: auto; padding: 3px 4px 3px 12px; border: 1px dashed rgba(255, 255, 255, .55); border-radius: 999px; font-size: 13px; }
+    .clock b { font-size: 15px; }
+    .clock button { min-height: 36px; padding: 4px 12px; border: 1px solid rgba(255, 255, 255, .6); border-radius: 999px; background: transparent; color: #fff; font-weight: 600; }
+    .who { font-size: 13px; color: rgba(255, 255, 255, .85); }
+
+    main { max-width: 1440px; margin: 0 auto; padding: 16px; }
+    .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
+    .note { color: var(--muted); font-size: 13px; }
+
+    /* Overdue boats: on every page, until they're back */
+    .alert { margin-bottom: 14px; padding: 12px 16px; border: 2px solid var(--c-late); border-radius: var(--radius); background: #FCEDEB; color: #7E2219; }
+    .alert h2 { margin-bottom: 6px; font-size: 17px; }
+    .alert ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+    .alert li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+    .alert a { color: #7E2219; font-weight: 700; }
+
+    /* Today's numbers */
+    .day-strip { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-bottom: 14px; }
+    .day-strip h1 { font-size: 22px; }
+    .stats { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+    .stats li { display: flex; align-items: baseline; gap: 6px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; font-size: 14px; color: var(--muted); }
+    .stats b { font-size: 20px; color: var(--ink); }
+    .stats li.alarm { border-color: var(--c-late); background: #FCEDEB; color: #7E2219; }
+    .stats li.alarm b { color: #7E2219; }
+
+    /* Boat chart: each day is a morning half and an afternoon half */
+    .chart-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 16px; }
+    .chart-bar h2 { font-size: 18px; }
+    .chart-nav { display: flex; gap: 6px; }
+    .range { color: var(--muted); font-size: 14px; }
+    .chart-bar .push { margin-left: auto; }
+    .chart { overflow-x: auto; border-top: 1px solid var(--line); }
+    .grid { width: max-content; min-width: 100%; }
+    /* Each half day is at least --half wide, and the halves share any spare width on a wide screen */
+    .head { display: grid; grid-template-columns: var(--name-w) repeat(var(--halves), minmax(var(--half), 1fr)); }
+    .corner { position: sticky; left: 0; z-index: 4; grid-row: span 2; display: flex; align-items: flex-end; padding: 8px 12px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: #fff; color: var(--muted); font-size: 12px; font-weight: 700; }
+    .dh { grid-column: span 2; display: flex; align-items: center; justify-content: center; gap: 6px; height: 40px; border-right: 1px solid var(--line); color: var(--muted); font-size: 12px; line-height: 1.15; }
+    .dh .dn { color: var(--ink); font-size: 17px; font-weight: 700; }
+    .dh .mo { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; white-space: nowrap; }
+    .dh.is-weekend, .hh.is-weekend { background: var(--weekend); }
+    .dh.is-today, .hh.is-today { background: var(--today); color: #7A3E0E; }
+    .hh { display: grid; place-items: center; height: 22px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .05em; }
+    .hh.is-today { box-shadow: inset 0 -3px 0 var(--accent); }
+    .hh.am, .cell.am { border-right: 1px dashed var(--line); }
+    .hh.pm, .cell.pm { border-right: 1px solid var(--line); }
+    .row { display: grid; grid-template-columns: var(--name-w) minmax(calc(var(--halves) * var(--half)), 1fr); }
+    .rname { position: sticky; left: 0; z-index: 3; display: flex; align-items: center; gap: 8px; height: var(--row); padding: 0 10px 0 12px; border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line-soft); background: #fff; font-size: 14px; font-weight: 600; text-align: left; }
+    .rname:hover .rn { text-decoration: underline; }
+    .rtext { display: grid; min-width: 0; line-height: 1.2; }
+    .rn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .rs { overflow: hidden; color: var(--muted); font-size: 11px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+    .flag { display: inline-grid; place-items: center; width: 18px; height: 18px; margin-left: auto; border-radius: 50%; background: var(--c-late); color: #fff; font-size: 12px; font-weight: 800; flex: none; }
+    .lane { position: relative; display: grid; grid-template-columns: repeat(var(--halves), minmax(var(--half), 1fr)); }
+    .cell { height: var(--row); padding: 0; border-top: 0; border-left: 0; border-bottom: 1px solid var(--line-soft); border-radius: 0; background: transparent; }
+    .cell.is-weekend { background: var(--weekend); }
+    .cell.is-today { background: var(--today); }
+    .cell.past { background: var(--past); }
+    .cell.free { position: relative; }
+    .cell.free:hover, .cell.free:focus-visible { background: #E3EEF8; }
+    .cell.free:hover::after { content: "+"; position: absolute; inset: 0; display: grid; place-items: center; color: var(--navy); font-size: 20px; font-weight: 700; }
+    .bk { position: absolute; top: 6px; bottom: 6px; left: calc(var(--l) * 100% / var(--halves) + 3px); width: calc(var(--w) * 100% / var(--halves) - 6px); z-index: 2; display: flex; align-items: center; gap: 5px; padding: 0 8px; border: 0; border-radius: 7px; box-shadow: 0 1px 2px rgba(0, 0, 0, .18); color: #fff; font-size: 13px; font-weight: 600; text-align: left; white-space: nowrap; overflow: hidden; }
+    .bk.booked { background: var(--c-booked); }
+    .bk.out { background: var(--c-out); }
+    .bk.back { background: var(--c-back); }
+    .bk.late { background: var(--c-late); }
+    .bk.held { background: repeating-linear-gradient(135deg, #F4A261 0 8px, #F7B888 8px 16px); color: #3B2410; }
+    .bk.oos { background: repeating-linear-gradient(135deg, var(--c-oos) 0 6px, #B65145 6px 12px); }
+    .bk.cut-l { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+    .bk.cut-r { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+    .bk:hover { filter: brightness(1.12); }
+    .bk-name { overflow: hidden; text-overflow: ellipsis; }
+    /* A half day is narrow, so its status word sits above the name */
+    .bk.half { flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; padding: 0 6px; line-height: 1.15; }
+    .bk.half .bk-st { padding: 0 3px; font-size: 10px; }
+    .bk.half .bk-name { max-width: 100%; }
+    .bk.half .src-ico, .bk.half .bk-n { display: none; }
+    /* A half day out of service has room for "Out of service" on two lines */
+    .bk.oos.half .bk-name { font-size: 11px; line-height: 1.1; white-space: normal; }
+    .bk-n { font-size: 12px; font-weight: 500; opacity: .85; }
+    /* "Hold", "Out", "Back" and "Late" on the bar, so the status doesn't rest on colour alone */
+    .bk-st { flex: none; padding: 1px 4px; border-radius: 4px; background: #fff; font-size: 10px; font-weight: 800; letter-spacing: .04em; line-height: 1.2; text-transform: uppercase; }
+    .bk-st.held { color: #7A3E0E; }
+    .bk-st.out { color: var(--c-out); }
+    .bk-st.back { color: var(--c-back); }
+    .bk-st.late { color: var(--c-late); }
+    .src-ico { flex: none; width: 13px; height: 13px; margin-left: auto; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; opacity: .9; }
+    .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0; padding: 12px 16px 0; list-style: none; color: var(--muted); font-size: 13px; }
+    .legend + .legend { padding-top: 6px; }
+    .legend li { display: flex; align-items: center; gap: 6px; }
+    .legend .lg-head { color: var(--ink); font-weight: 700; }
+    .sw { display: inline-flex; align-items: center; width: 40px; height: 18px; padding: 0 3px; border-radius: 5px; }
+    .chart-hint { padding: 8px 16px 14px; }
+
+    /* Boat states (dots, pills) */
+    .dot { display: inline-block; flex: none; width: 11px; height: 11px; border-radius: 50%; background: var(--s-ready); }
+    .dot.water { background: var(--s-water); }
+    .dot.overdue { background: var(--c-late); box-shadow: 0 0 0 3px #F6C9C3; }
+    .dot.prep { background: var(--s-prep); }
+    .dot.oos { background: repeating-linear-gradient(135deg, var(--c-oos) 0 2px, #fff 2px 4px); box-shadow: 0 0 0 1px var(--c-oos); }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 13px; font-weight: 700; white-space: nowrap; }
+    .pill.late { background: #FBE3E0; color: #8E2A20; }
+    .pill.prep { background: #FFF0CC; color: #6E4A00; }
+    .pill.next { background: #E3EDF6; color: #1D3D5C; }
+    .pill.water { background: #DDF2E5; color: #165C37; }
+    .pill.back { background: #E7EBEF; color: #3F4C59; }
+
+    /* Going out, due back, and rentals that ended today */
+    .today-lists { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+    .today-lists .ended { grid-column: 1 / -1; }
+    .list h2 { padding: 12px 16px; border-bottom: 1px solid var(--line-soft); font-size: 16px; }
+    .list ul { margin: 0; padding: 0; list-style: none; }
+    .list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 16px; border-bottom: 1px solid var(--line-soft); }
+    .list li:last-child { border-bottom: 0; }
+    .list .right { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .list .empty { color: var(--muted); }
+    .meta { display: block; color: var(--muted); font-size: 13px; }
+    .ok { color: #165C37; font-size: 14px; font-weight: 600; }
+    .linkish { padding: 0; border: 0; background: none; color: var(--navy); font-weight: 700; text-align: left; text-decoration: underline; text-underline-offset: 2px; }
+
+    /* Buttons */
+    .btn { min-height: 40px; padding: 8px 16px; border: 1px solid #B8C4CF; border-radius: 10px; background: #fff; font-weight: 600; }
+    .btn:hover { background: #F2F5F8; }
+    .btn.primary { border-color: var(--accent); background: var(--accent); color: #2B1A0B; }
+    .btn.primary:hover { background: #F09049; }
+    .btn.danger { border-color: #E2B4AE; color: #8E2A20; }
+    .btn.small { min-height: 34px; padding: 5px 12px; font-size: 14px; }
+    a.btn { display: inline-flex; align-items: center; color: var(--ink); text-decoration: none; }
+
+    /* Dock board (a phone or tablet on the dock) */
+    .dock-wrap { max-width: 640px; margin: 0 auto; }
+    .dock-wrap h1 { font-size: 22px; }
+    .times { margin: 4px 0 4px; color: var(--muted); }
+    .dgroup { margin-top: 20px; }
+    .dgroup h2 { display: flex; align-items: center; gap: 8px; font-size: 18px; }
+    .count { display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 999px; background: var(--navy); color: #fff; font-size: 13px; }
+    .dgroup.late .count { background: var(--c-late); }
+    .sub { margin: 2px 0 10px; color: var(--muted); font-size: 14px; }
+    .cards { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+    .ccard { padding: 14px 16px; border: 1px solid var(--line); border-left: 6px solid var(--c-booked); border-radius: 12px; background: #fff; }
+    .ccard.is-late { border-left-color: var(--c-late); background: #FFF7F6; }
+    .ccard.is-prep { border-left-color: var(--s-prep); }
+    .ccard.is-water { border-left-color: var(--c-out); }
+    .ccard.is-back { border-left-color: var(--c-back); background: #F7F9FA; }
+    .ctop { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 8px; }
+    .ctop h3 { font-size: 19px; }
+    .clines { margin: 6px 0 12px; color: #33414E; }
+    .ccard.is-back .clines { margin-bottom: 0; }
+    .warn { color: #8E2A20; font-weight: 600; }
+    .cacts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+    .big { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 10px 22px; border: 2px solid transparent; border-radius: 12px; font-size: 16px; font-weight: 700; text-decoration: none; }
+    .big.primary { background: var(--accent); color: #2B1A0B; }
+    .big.secondary { border-color: var(--navy); background: #fff; color: var(--navy); }
+    .small-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--navy); font-size: 14px; text-decoration: underline; text-underline-offset: 2px; }
+    .oos-list ul { margin: 6px 0 0; padding-left: 20px; }
+    .tomorrow { margin-top: 20px; padding: 14px 16px; }
+    .tomorrow h2 { margin-bottom: 4px; font-size: 16px; }
+
+    /* Dialog */
+    dialog { width: min(580px, calc(100% - 24px)); max-height: calc(100% - 32px); overflow: auto; padding: 0; border: 0; border-radius: 14px; box-shadow: 0 20px 60px rgba(0, 0, 0, .3); color: var(--ink); }
+    dialog::backdrop { background: rgba(10, 22, 34, .5); }
+    .dlg-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--line-soft); background: #fff; }
+    .dlg-head h2 { font-size: 19px; }
+    .x { flex: none; width: 44px; height: 44px; border: 0; border-radius: 10px; background: #EEF2F5; font-size: 22px; line-height: 1; }
+    #dlg-body { display: grid; gap: 14px; padding: 16px 18px 20px; }
+    .facts { display: grid; margin: 0; }
+    .facts > div { display: grid; grid-template-columns: 130px 1fr; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line-soft); }
+    .facts dt { color: var(--muted); }
+    .facts dd { margin: 0; font-weight: 600; }
+    .acts { display: flex; flex-wrap: wrap; gap: 8px; }
+    .confirm { padding: 12px 14px; border-radius: 10px; background: #FCF1EF; }
+    .why { padding: 10px 12px; border-radius: 8px; background: #FFF4E5; color: #6E4A00; font-size: 14px; font-weight: 600; }
+    .done-box { display: grid; gap: 2px; padding: 14px 16px; border-radius: 10px; background: #EAF2F8; }
+    .done-box .code { color: var(--navy); font: 700 30px/1.2 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; letter-spacing: .08em; }
+    .plist h3 { margin-bottom: 6px; font-size: 16px; }
+    .plist ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+    .plist li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; }
+    form.stack { display: grid; gap: 12px; }
+    /* Each label is its text, with any "optional" on the same line, then its box. Boxes keep their own height. */
+    label { display: grid; align-content: start; gap: 4px; font-size: 14px; font-weight: 600; }
+    input, select, textarea { width: 100%; min-height: 42px; padding: 8px 10px; border: 1px solid #A9B6C3; border-radius: 8px; background: #fff; font-weight: 400; }
+    input:disabled { background: #F2F5F8; color: var(--muted); }
+    textarea { resize: vertical; }
+    input[type="radio"], input[type="checkbox"] { flex: none; width: 18px; height: 18px; min-height: 0; margin: 0; padding: 0; }
+    [aria-invalid="true"] { border-color: #B3392D; box-shadow: 0 0 0 1px #B3392D; }
+    .f2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .opt { color: var(--muted); font-size: 12px; font-weight: 400; }
+    fieldset.src { margin: 0; padding: 8px 12px 12px; border: 1px solid var(--line); border-radius: 10px; }
+    fieldset.src legend { padding: 0 4px; font-size: 14px; font-weight: 600; }
+    .choice { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 0; font-weight: 500; }
+    .err { padding: 10px 12px; border: 1px solid #EBB9B2; border-radius: 8px; background: #FCEDEB; color: #7E2219; font-size: 14px; }
+    .chip { display: inline-flex; align-items: center; min-height: 40px; margin: 6px 6px 0 0; padding: 4px 14px; border: 1px solid var(--navy); border-radius: 999px; background: #fff; color: var(--navy); font-weight: 600; }
+    .oos-box { display: grid; gap: 8px; padding: 12px 14px; border-radius: 10px; background: #FCF1EF; }
+    .oos-form h3 { font-size: 16px; }
+
+    /* Messages */
+    #toast { position: fixed; left: 50%; bottom: 20px; z-index: 50; max-width: min(560px, calc(100% - 32px)); padding: 10px 16px; border-radius: 10px; background: var(--navy); color: #fff; font-size: 14px; opacity: 0; transform: translate(-50%, 30px); transition: opacity .25s, transform .25s; pointer-events: none; }
+    #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    @media (max-width: 860px) {
+        .today-lists { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 600px) {
+        :root { --name-w: 112px; --half: 56px; --row: 44px; }
+        .top { padding: 8px 12px; }
+        .brand img { height: 28px; }
+        .who { display: none; }
+        .clock { margin-left: 0; }
+        .clock button { min-height: 44px; }
+        main { padding: 12px; }
+        .rname { font-size: 13px; padding: 0 6px 0 8px; gap: 6px; }
+        .bk { padding: 0 5px; font-size: 12px; }
+        .src-ico { display: none; }
+        .f2 { grid-template-columns: 1fr; }
+        .facts > div { grid-template-columns: 1fr; gap: 0; }
+        .big { flex: 1 1 100%; }
+        .btn.small { min-height: 44px; }
+        /* iPhones zoom in on a field whose text is smaller than 16px */
+        input, select, textarea { font-size: 16px; }
+        /* Full screen on a phone. A fixed dialog's 100% follows the visible screen as the browser's bars come and go. */
+        dialog { width: 100%; max-width: 100%; height: 100%; max-height: 100%; margin: 0; border-radius: 0; }
+        .dlg-head { padding-top: calc(14px + env(safe-area-inset-top, 0px)); }
+        #dlg-body { padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px)); }
+        .chip { min-height: 44px; }
+    }
+</style>
+<meta name="robots" content="noindex">
+</head>
+<body>
+<header class="top">
+    <div class="brand"><img src="img/logo.png" alt="MacRae's of Homosassa"><span>Bait house</span></div>
+    <nav class="views" aria-label="Bait house pages">
+        <button type="button" data-view="chart" aria-pressed="true">Boat chart</button>
+        <button type="button" data-view="dock" aria-pressed="false">Dock</button>
+    </nav>
+    <div class="clock" role="group" aria-label="Sample clock for the mockup"><span>Sample time <b id="clock-text"></b></span><button type="button" id="clock-plus" aria-label="Move the sample clock on 15 minutes">+15 min</button></div>
+    <span class="who">Sample sign-in: Bait house</span>
+</header>
+
+<main>
+    <section class="alert" id="overdue" aria-labelledby="h-overdue" hidden></section>
+
+    <section id="view-chart" aria-labelledby="h-today">
+        <div class="day-strip">
+            <h1 id="h-today">Today, <span id="today-label"></span></h1>
+            <ul class="stats" id="stats" aria-label="Today at a glance"></ul>
+        </div>
+
+        <section class="panel">
+            <div class="chart-bar">
+                <h2 id="h-chart" tabindex="-1">Boat chart</h2>
+                <span class="tag">Sample boats and rentals</span>
+                <div class="chart-nav">
+                    <button type="button" class="btn small" id="prev">&larr; Earlier</button>
+                    <button type="button" class="btn small" id="go-today">Today</button>
+                    <button type="button" class="btn small" id="next">Later &rarr;</button>
+                </div>
+                <span class="range" id="range-label"></span>
+                <button type="button" class="btn primary push" id="new-rental">New rental</button>
+            </div>
+            <div class="chart" id="chart" role="region" aria-labelledby="h-chart" tabindex="0"></div>
+            <ul class="legend" aria-label="Rentals on the chart">
+                <li class="lg-head" aria-hidden="true">Rentals:</li>
+                <li><span class="sw" style="background: var(--c-booked)"></span>Booked</li>
+                <li><span class="sw" style="background: var(--c-out)"><span class="bk-st out">Out</span></span>On the water</li>
+                <li><span class="sw" style="background: var(--c-late)"><span class="bk-st late">Late</span></span>Overdue</li>
+                <li><span class="sw" style="background: var(--c-back)"><span class="bk-st back">Back</span></span>Back at the dock</li>
+                <li><span class="sw" style="background: repeating-linear-gradient(135deg, #F4A261 0 6px, #F7B888 6px 12px)"><span class="bk-st held">Hold</span></span>Waiting for the renter's card</li>
+                <li><span class="sw" style="background: repeating-linear-gradient(135deg, #A23A2E 0 4px, #B65145 4px 8px)"></span>Out of service</li>
+            </ul>
+            <ul class="legend" aria-label="Boats today, beside their names">
+                <li class="lg-head" aria-hidden="true">Boats today:</li>
+                <li><span class="dot"></span>Ready</li>
+                <li><span class="dot prep"></span>Needs fuel and cleaning</li>
+                <li><span class="dot water"></span>On the water</li>
+                <li><span class="dot overdue"></span>Overdue</li>
+                <li><span class="dot oos"></span>Out of service</li>
+            </ul>
+            <p class="note chart-hint">Each day has a morning (AM) and an afternoon (PM). A full day fills both. Click an empty half to rent that boat, or use New rental. Click a rental for its details, or a boat's name to take it out of service. <span class="tag">Sample times</span></p>
+        </section>
+
+        <div class="today-lists">
+            <section class="panel list" aria-labelledby="h-going"><h2 id="h-going">Going out today</h2><ul id="going"></ul></section>
+            <section class="panel list" aria-labelledby="h-due"><h2 id="h-due">Due back today</h2><ul id="due"></ul></section>
+            <section class="panel list ended" id="ended-panel" aria-labelledby="h-ended" hidden><h2 id="h-ended">Cancelled, no-shows and holds that ran out today</h2><ul id="ended"></ul></section>
+        </div>
+    </section>
+
+    <section id="view-dock" aria-labelledby="h-dock" hidden>
+        <div class="dock-wrap">
+            <h1 id="h-dock" tabindex="-1">At the dock, <span id="dock-date"></span></h1>
+            <p class="times">Morning 8 AM to 12 PM. Afternoon 1 PM to 5 PM. Full day 8 AM to 4 PM. <span class="tag">Sample times</span></p>
+            <div id="dock-sections"></div>
+            <section class="panel tomorrow" aria-labelledby="h-tomorrow"><h2 id="h-tomorrow">Tomorrow</h2><p id="tomorrow"></p></section>
+        </div>
+    </section>
+</main>
+
+<dialog id="dlg" aria-labelledby="dlg-title">
+    <form method="dialog" class="dlg-head"><h2 id="dlg-title"></h2><button class="x" value="close" aria-label="Close">&times;</button></form>
+    <div id="dlg-body"></div>
+</dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<!--TEST-HOOK-->
+<script>
+(function () {
+    "use strict";
+    var TZ = "America/New_York";
+    var $ = function (sel, el) { return (el || document).querySelector(sel); };
+    var $$ = function (sel, el) { return Array.prototype.slice.call((el || document).querySelectorAll(sel)); };
+    function esc(s) {
+        return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+            return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+        });
+    }
+
+    // ---- Days and times: plain days and clock times in Florida ---------------------------------
+    function floridaParts(date) {
+        var p = {};
+        new Intl.DateTimeFormat("en-US", {
+            timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+        }).formatToParts(date).forEach(function (x) { p[x.type] = x.value; });
+        return p;
+    }
+    var TODAY = window.MOCK_TODAY || (function () { var p = floridaParts(new Date()); return p.year + "-" + p.month + "-" + p.day; })();
+    function addDays(iso, n) { var d = new Date(iso + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+    function daysBetween(a, b) { return Math.round((Date.parse(b + "T12:00:00Z") - Date.parse(a + "T12:00:00Z")) / 86400000); }
+    function fmt(iso, opts) { return new Date(iso + "T12:00:00Z").toLocaleDateString("en-US", Object.assign({ timeZone: "UTC" }, opts)); }
+    function shortDay(iso) { return fmt(iso, { weekday: "short", month: "short", day: "numeric" }); }
+    function longDay(iso) { return fmt(iso, { weekday: "long", month: "long", day: "numeric" }); }
+    function weekday(iso) { return new Date(iso + "T12:00:00Z").getUTCDay(); }
+    function yearOf(iso) { return iso.slice(0, 4); }
+    function rangeText(a, b) {
+        return yearOf(a) === yearOf(b) ? shortDay(a) + " to " + shortDay(b) + ", " + yearOf(b) :
+            shortDay(a) + ", " + yearOf(a) + " to " + shortDay(b) + ", " + yearOf(b);
+    }
+    function pad(n) { return (n < 10 ? "0" : "") + n; }
+    // The mockup's clock, in minutes since midnight. It starts at 12:20 PM and only moves when "+15 min"
+    // is pressed, so the owner can watch a boat become overdue. The real system uses the real time.
+    var clockNow = typeof window.MOCK_CLOCK === "number" ? window.MOCK_CLOCK : 12 * 60 + 20;
+    function clock() { return clockNow; }
+    // 480 is "8 AM", 740 is "12:20 PM"
+    function timeOf(min) { var h = Math.floor(min / 60) % 24, m = min % 60; return (h % 12 || 12) + (m ? ":" + pad(m) : "") + " " + (h < 12 ? "AM" : "PM"); }
+    // A moment written "YYYY-MM-DDTHH:MM", so moments compare as text
+    function stampIn(minutes) {
+        var m = clock() + minutes, days = Math.floor(m / 1440);
+        m -= days * 1440;
+        return addDays(TODAY, days) + "T" + pad(Math.floor(m / 60)) + ":" + pad(m % 60);
+    }
+    function nowStamp() { return stampIn(0); }
+    function timeText(stamp) { return timeOf(+stamp.slice(11, 13) * 60 + +stamp.slice(14, 16)); }
+    function nowTime() { return timeOf(clock()); }
+    function whenText(stamp) {
+        var day = stamp.slice(0, 10);
+        return timeText(stamp) + (day === TODAY ? " today" : day === addDays(TODAY, 1) ? " tomorrow" : " on " + shortDay(day));
+    }
+    function plural(n, one, many) { return n + " " + (n === 1 ? one : (many || one + "s")); }
+    function people(n) { return plural(n, "person", "people"); }
+    function money(n) { return "$" + (Math.round(n * 100) / 100).toFixed(2); }
+    function telHref(phone) { var d = phone.replace(/\D/g, ""); return "tel:+" + (d.length === 10 ? "1" + d : d); }
+
+    // ---- Sample boats, times and prices ---------------------------------------------------------
+    // The owner, 2026-12-03: five pontoons, all the same size; half days of 4 hours and full days of 8;
+    // the card is saved without charging it; fuel is charged by the gallon when the boat is filled up
+    // after it's back, and added to the rental. Still samples: the boat names, the 6-person limit (the
+    // owner believes it's 6), the clock times, prices, tax, fuel price and every rental.
+    var BOATS = [
+        { id: "p1", name: "Pontoon 1" }, { id: "p2", name: "Pontoon 2" }, { id: "p3", name: "Pontoon 3" },
+        { id: "p4", name: "Pontoon 4" }, { id: "p5", name: "Pontoon 5" }
+    ];
+    var BOAT_INFO = "Pontoon, up to 6 people";
+    var CAPACITY = 6;
+    var SLOTS = {
+        am: { name: "Morning", lower: "morning", from: 8 * 60, to: 12 * 60, price: 225, halves: ["am"] },
+        pm: { name: "Afternoon", lower: "afternoon", from: 13 * 60, to: 17 * 60, price: 225, halves: ["pm"] },
+        full: { name: "Full day", lower: "full day", from: 8 * 60, to: 16 * 60, price: 350, halves: ["am", "pm"] }
+    };
+    var TAX = 0.06;          // Florida sales tax
+    var FUEL_PRICE = 5.5;    // a gallon
+    var LATE_AFTER = 15;     // minutes after the due time before a boat counts as overdue
+    function boatById(id) { return BOATS.filter(function (b) { return b.id === id; })[0]; }
+    function slotText(s) { return SLOTS[s].name + ", " + timeOf(SLOTS[s].from) + " to " + timeOf(SLOTS[s].to); }
+    function priceWithTax(s) { return SLOTS[s].price * (1 + TAX); }
+    // "that morning", "that afternoon" or "that day", for messages about a taken time
+    function thatTime(s) { return s === "full" ? "that day" : "that " + SLOTS[s].lower; }
+    function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+    // 740 is "12:20", for a time box
+    function hhmm(min) { return pad(Math.floor(min / 60)) + ":" + pad(min % 60); }
+    function minutesOf(v) { var m = /^(\d{1,2}):(\d{2})/.exec(v || ""); return m ? +m[1] * 60 + +m[2] : null; }
+
+    var STATUS = {
+        held: { label: "Waiting for the renter's card", cls: "held", tag: "Hold" },
+        confirmed: { label: "Booked", cls: "booked" },
+        out: { label: "On the water", cls: "out", tag: "Out" },
+        returned: { label: "Back at the dock", cls: "back", tag: "Back" },
+        cancelled: { label: "Cancelled", cls: "gone" },
+        no_show: { label: "No-show", cls: "gone" },
+        expired: { label: "Hold ran out", cls: "gone" }
+    };
+    var KEEPS = ["held", "confirmed", "out", "returned"]; // these hold the boat for their time
+    var SOURCE = { web: "Website", phone: "Phone call", walk_in: "Walk-in", ledger: "Paper ledger" };
+    var SOURCE_ICON = {
+        web: '<svg class="src-ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><path d="M1.8 8h12.4M8 1.8c2.2 2.4 2.2 10 0 12.4M8 1.8c-2.2 2.4-2.2 10 0 12.4"/></svg>',
+        phone: '<svg class="src-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.4 2.2h2.1l1 3-1.5 1.1a8 8 0 0 0 3.7 3.7l1.1-1.5 3 1v2.1a1.4 1.4 0 0 1-1.5 1.4A11.6 11.6 0 0 1 3 3.7a1.4 1.4 0 0 1 1.4-1.5z"/></svg>',
+        walk_in: '<svg class="src-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 14V2.2h8V14M2.4 14h11.2M9.6 8.4v.4"/></svg>',
+        ledger: '<svg class="src-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.4h7.6a2 2 0 0 1 2 2v9.2H5a2 2 0 0 1-2-2zM3 11.6a2 2 0 0 1 2-2h7.6"/></svg>'
+    };
+
+    function newCode() {
+        var abc = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ", code = "MR-";
+        for (var i = 0; i < 5; i++) code += abc[Math.floor(Math.random() * abc.length)];
+        return code;
+    }
+    var seq = 0;
+    var CODES = ["MR-B4T7Q", "MR-K9W2D", "MR-3HXP8", "MR-V6N4C", "MR-Q2J8M", "MR-7DRZ5", "MR-X3K6T", "MR-N8B2W", "MR-5GQ9H",
+        "MR-T4M7R", "MR-C8V3P", "MR-W6H5Z", "MR-2RF9K", "MR-J7X4B", "MR-P3D8N", "MR-H5C2V", "MR-M9T6G", "MR-4ZW8J",
+        "MR-F2N7X", "MR-8KQ3D", "MR-R5B9T", "MR-6PJ4H", "MR-D7G2M", "MR-Z3W5Q", "MR-G9R8C"];
+    function sample(boat, day, slot, status, source, first, last, count, extra) {
+        seq += 1;
+        return Object.assign({
+            id: "r" + seq, conf: CODES[seq - 1] || newCode(), boat: boat, day: addDays(TODAY, day), slot: slot,
+            status: status, source: source, first: first, last: last, people: count,
+            phone: "", email: "", notes: "", takenBy: source === "web" ? "" : "Bait house"
+        }, extra || {});
+    }
+
+    var state = {
+        view: "chart",
+        start: TODAY,
+        days: 7,
+        rentals: [
+            // Today, at 12:20 PM on the sample clock
+            sample("p1", 0, "am", "returned", "web", "Jesse", "Moore", 5, { phone: "(352) 555-0101", email: "jesse@example.com", outAt: 482, backAt: 710, fuel: 6 }),
+            sample("p1", 0, "pm", "confirmed", "phone", "Lee", "Chen", 4, { phone: "(813) 555-0122", notes: "First time driving a pontoon" }),
+            sample("p2", 0, "full", "out", "web", "Dana", "Brooks", 6, { phone: "(727) 555-0133", email: "dana@example.com", outAt: 485 }),
+            sample("p3", 0, "am", "out", "walk_in", "Sam", "Ortiz", 6, { phone: "(352) 555-0148", outAt: 490 }),
+            sample("p3", 0, "pm", "confirmed", "web", "Kelly", "Fox", 3, { phone: "(904) 555-0159", email: "kelly@example.com" }),
+            sample("p4", 0, "am", "no_show", "phone", "Taylor", "Reed", 2, { phone: "(352) 555-0160", endedOn: TODAY, endedAt: "8:45 AM" }),
+            // A phone caller's hold for tomorrow whose time ran out 45 minutes ago, so the bait house can call them back
+            sample("p2", 1, "pm", "held", "phone", "Jamie", "Lane", 4, { phone: "(352) 555-0182", holdEnds: stampIn(-45) }),
+            // Coming days
+            sample("p1", 1, "full", "confirmed", "web", "Avery", "Hill", 6, { phone: "(386) 555-0114", email: "avery@example.com" }),
+            sample("p2", 1, "am", "confirmed", "phone", "Jordan", "Price", 5, { phone: "(352) 555-0125" }),
+            sample("p3", 1, "am", "held", "phone", "Casey", "Bell", 3, { phone: "(813) 555-0136", holdEnds: stampIn(90) }),
+            sample("p4", 1, "full", "confirmed", "ledger", "Pat", "Gray", 6, { phone: "(352) 555-0147" }),
+            sample("p4", 2, "pm", "confirmed", "phone", "Robin", "Diaz", 2, { phone: "(386) 555-0171" }),
+            sample("p5", 1, "pm", "confirmed", "web", "Riley", "Stone", 4, { phone: "(407) 555-0158", email: "riley@example.com" }),
+            sample("p1", 2, "am", "confirmed", "web", "Morgan", "Hart", 2, { phone: "(239) 555-0169", email: "morgan@example.com" }),
+            sample("p2", 2, "full", "confirmed", "phone", "Drew", "Hall", 6, { phone: "(352) 555-0170", notes: "Bringing a tube to pull" }),
+            sample("p3", 2, "pm", "confirmed", "ledger", "Ana", "Cruz", 5, { phone: "(352) 555-0181" }),
+            sample("p5", 2, "am", "held", "phone", "Max", "Lowe", 3, { phone: "(727) 555-0192", holdEnds: stampIn(240) }),
+            sample("p1", 3, "full", "confirmed", "web", "Kai", "Young", 6, { phone: "(850) 555-0103", email: "kai@example.com" }),
+            sample("p2", 3, "full", "confirmed", "web", "Lou", "Grant", 5, { phone: "(561) 555-0115", email: "lou@example.com" }),
+            sample("p3", 3, "am", "confirmed", "phone", "Bo", "Kim", 4, { phone: "(352) 555-0126" }),
+            sample("p4", 3, "pm", "confirmed", "web", "Sky", "Porter", 3, { phone: "(904) 555-0137", email: "sky@example.com" }),
+            sample("p5", 4, "full", "confirmed", "ledger", "Ari", "Shaw", 6, { phone: "(352) 555-0149" }),
+            sample("p2", 5, "am", "confirmed", "web", "Mo", "Patel", 2, { phone: "(407) 555-0150", email: "mo@example.com" }),
+            sample("p4", 6, "full", "confirmed", "phone", "Jo", "Rivers", 5, { phone: "(813) 555-0161" }),
+            // Cancelled this morning by the renter
+            sample("p4", 2, "am", "cancelled", "phone", "Alex", "Kim", 4, { phone: "(352) 555-0172", before: "confirmed", reason: "renter", endedOn: TODAY, endedAt: "9:15 AM" })
+        ],
+        blocks: [{ id: "k1", boat: "p5", from: TODAY, to: addDays(TODAY, 1), reason: "Engine service" }],
+        prep: { p1: true },   // boats back today that still need fuel and cleaning
+        problems: {}          // reported when boats come back: a list for each boat
+    };
+    function rentalById(id) { return state.rentals.filter(function (r) { return r.id === id; })[0]; }
+
+    // ---- Rental rules (the same rules the database will keep) ----------------------------------
+    // The halves of its day a rental holds. A full-day boat that's back before the afternoon starts
+    // gives the afternoon back, as an early check-out gives back a room's nights.
+    function halvesHeld(r) {
+        if (KEEPS.indexOf(r.status) < 0) return [];
+        if (r.status === "returned" && r.slot === "full" && r.backAt != null && r.backAt <= SLOTS.pm.from) return ["am"];
+        return SLOTS[r.slot].halves;
+    }
+    function shares(a, b) { return a.some(function (h) { return b.indexOf(h) >= 0; }); }
+    function rentalClash(boat, day, slot, ignoreId) {
+        return state.rentals.filter(function (r) {
+            return r.id !== ignoreId && r.boat === boat && r.day === day && shares(halvesHeld(r), SLOTS[slot].halves);
+        })[0];
+    }
+    var END_OF_TIME = "9999-12-31";
+    function daysOverlap(aFrom, aTo, bFrom, bTo) { return aFrom < (bTo || END_OF_TIME) && bFrom < (aTo || END_OF_TIME); }
+    function blockOn(boat, day) { return state.blocks.filter(function (k) { return k.boat === boat && daysOverlap(k.from, k.to, day, addDays(day, 1)); })[0]; }
+    function blockClash(boat, from, to) { return state.blocks.filter(function (k) { return k.boat === boat && daysOverlap(k.from, k.to, from, to); })[0]; }
+    function freeFor(boat, day, slot, ignoreId) { return !rentalClash(boat, day, slot, ignoreId) && !blockOn(boat, day); }
+    function freeBoats(day, slot, ignoreId) { return BOATS.filter(function (b) { return freeFor(b.id, day, slot, ignoreId); }); }
+    // A time that's already over can't be rented
+    function slotOver(day, slot) { return day < TODAY || (day === TODAY && clock() >= SLOTS[slot].to); }
+    function started(r) { return r.day < TODAY || (r.day === TODAY && clock() >= SLOTS[r.slot].from); }
+    function outOn(boat, ignoreId) { return state.rentals.filter(function (r) { return r.boat === boat && r.status === "out" && r.id !== ignoreId; })[0]; }
+    // Minutes past the due time, for a boat still out
+    function lateBy(r) { return r.status !== "out" ? -1 : daysBetween(r.day, TODAY) * 1440 + clock() - SLOTS[r.slot].to; }
+    function isOverdue(r) { return lateBy(r) >= LATE_AFTER; }
+    function lateText(r) {
+        var m = lateBy(r);
+        return (m >= 60 ? plural(Math.floor(m / 60), "hour") + (m % 60 ? " " + plural(m % 60, "minute") : "") : plural(m, "minute")) + " late";
+    }
+    // Like expire_holds() in the database: a hold whose time is up gives its boat back. Returns how many ended.
+    function expireHolds() {
+        var now = nowStamp(), ended = 0;
+        state.rentals.forEach(function (r) {
+            if (r.status === "held" && r.holdEnds <= now) {
+                r.status = "expired";
+                r.endedOn = r.holdEnds.slice(0, 10);
+                r.endedAt = timeText(r.holdEnds);
+                ended += 1;
+            }
+        });
+        return ended;
+    }
+
+    // ---- Money (sample prices and rules) ----------------------------------------------------------
+    // The card is saved when booking and nothing is charged then. The fuel used is added to the
+    // rental when the boat is back and filled up (the owner, 2026-12-03).
+    function billText(r) {
+        var rent = priceWithTax(r.slot);
+        if (r.status === "returned" && r.fuel != null) {
+            return money(rent) + " rental with tax + " + money(r.fuel * FUEL_PRICE) + " fuel (" + plural(r.fuel, "gallon") + ") = " + money(rent + r.fuel * FUEL_PRICE);
+        }
+        return money(rent) + " with tax, plus the fuel used when it's back";
+    }
+    // What a no-show or a late cancellation costs
+    function chargeText(r) { return "the charge is the price with tax, " + money(priceWithTax(r.slot)) + ", to the saved card"; }
+    // Free cancellation runs until the start time on the day before. Counting a day rather than
+    // 24 hours keeps the same clock time when the clocks change.
+    function cancelDeadline(r) {
+        var stamp = addDays(r.day, -1) + "T" + hhmm(SLOTS[r.slot].from);
+        return { stamp: stamp, past: nowStamp() >= stamp };
+    }
+
+    // ---- Boats today ------------------------------------------------------------------------------
+    var BOAT_STATE = { oos: "Out of service", overdue: "Overdue", water: "On the water", prep: "Needs fuel and cleaning", ready: "Ready" };
+    function boatState(id) {
+        var out = outOn(id);
+        if (out) return isOverdue(out) ? "overdue" : "water";
+        if (blockOn(id, TODAY)) return "oos";
+        return state.prep[id] ? "prep" : "ready";
+    }
+    // Why a booked rental can't go out now ("" when it can)
+    function cantSend(r) {
+        var boat = boatById(r.boat), other = outOn(r.boat, r.id);
+        if (r.day !== TODAY) return "This rental is for " + shortDay(r.day) + ".";
+        if (slotOver(r.day, r.slot)) return "This rental's time is over.";
+        if (other) {
+            return other.first + " " + other.last + " still has " + boat.name +
+                (isOverdue(other) ? " and is " + lateText(other) + "." : ", due back at " + timeOf(SLOTS[other.slot].to) + ".");
+        }
+        if (blockOn(r.boat, TODAY)) return boat.name + " is out of service today. Move this rental to another boat.";
+        if (state.prep[r.boat]) return boat.name + " needs fuel and cleaning first.";
+        return "";
+    }
+    function byTime(a, b) {
+        return (a.day < b.day ? -1 : a.day > b.day ? 1 : 0) || (SLOTS[a.slot].from - SLOTS[b.slot].from) ||
+            (BOATS.indexOf(boatById(a.boat)) - BOATS.indexOf(boatById(b.boat)));
+    }
+    function goingOutToday() {
+        return state.rentals.filter(function (r) { return r.day === TODAY && (r.status === "confirmed" || r.status === "held"); }).sort(byTime);
+    }
+    // Boats out now (overdue first, then by due time), then the ones back today
+    function dueBackToday() {
+        var out = state.rentals.filter(function (r) { return r.status === "out"; })
+            .sort(function (a, b) { return lateBy(b) - lateBy(a); });
+        var back = state.rentals.filter(function (r) { return r.status === "returned" && r.day === TODAY; })
+            .sort(function (a, b) { return a.backAt - b.backAt; });
+        return out.concat(back);
+    }
+    function endedToday() {
+        return state.rentals.filter(function (r) {
+            return ["cancelled", "no_show", "expired"].indexOf(r.status) >= 0 && r.endedOn === TODAY;
+        }).sort(byTime);
+    }
+    function overdueNow() { return state.rentals.filter(isOverdue).sort(function (a, b) { return lateBy(b) - lateBy(a); }); }
+
+    // ---- Page parts ---------------------------------------------------------------------------------
+    function nameButton(r) { return '<button type="button" class="linkish" data-rental="' + r.id + '">' + esc(r.first + " " + r.last) + "</button>"; }
+    function renderClock() { $("#clock-text").textContent = nowTime(); }
+    function renderAlert() {
+        var late = overdueNow(), box = $("#overdue");
+        box.hidden = !late.length;
+        box.innerHTML = late.length ? '<h2 id="h-overdue">' + (late.length === 1 ? "A boat is overdue" : late.length + " boats are overdue") + "</h2><ul>" + late.map(function (r) {
+            return "<li><span><b>" + esc(boatById(r.boat).name) + "</b>: " + esc(r.first + " " + r.last) + ", " + people(r.people) + ", due back at " +
+                timeOf(SLOTS[r.slot].to) + " (" + lateText(r) + "). " + (r.phone ? 'Call <a href="' + telHref(r.phone) + '">' + esc(r.phone) + "</a>." : "No phone number given.") +
+                '</span><button type="button" class="btn small" data-back="' + r.id + '">Back at the dock</button></li>';
+        }).join("") + "</ul>" : "";
+    }
+    function renderStats() {
+        var water = state.rentals.filter(function (r) { return r.status === "out"; }).length, late = overdueNow().length;
+        var oos = BOATS.filter(function (b) { return blockOn(b.id, TODAY); }).length;
+        // Boats free for a time today. A free boat may still need fuel and cleaning first.
+        function free(slot, label, over) {
+            if (slotOver(TODAY, slot)) return over ? '<li class="over"><span>' + over + "</span></li>" : "";
+            var boats = freeBoats(TODAY, slot), prep = boats.filter(function (b) { return state.prep[b.id]; }).length;
+            return "<li><b>" + boats.length + "</b> <span>" + label + (prep ? ", " + prep + " to get ready" : "") + "</span></li>";
+        }
+        $("#today-label").textContent = longDay(TODAY);
+        $("#stats").innerHTML =
+            "<li><b>" + goingOutToday().length + "</b> <span>Going out today</span></li>" +
+            "<li><b>" + water + "</b> <span>On the water</span></li>" +
+            "<li" + (late ? ' class="alarm"' : "") + "><b>" + late + "</b> <span>Overdue</span></li>" +
+            free("am", "Free this morning", "Morning is over") + free("pm", "Free this afternoon", "Afternoon is over") +
+            // A full day can be rented until the morning is over
+            (slotOver(TODAY, "am") ? "" : free("full", "Free all day")) +
+            "<li><b>" + oos + "</b> <span>Out of service</span></li>";
+    }
+
+    // ---- Boat chart ---------------------------------------------------------------------------------
+    var chart = $("#chart");
+    function cellsHTML(boat, d) {
+        return ["am", "pm"].map(function (half) {
+            var cls = "cell " + half + (d === TODAY ? " is-today" : "") + ([0, 6].indexOf(weekday(d)) >= 0 ? " is-weekend" : "");
+            if (rentalClash(boat.id, d, half) || blockOn(boat.id, d)) return '<div class="' + cls + '"></div>';
+            if (slotOver(d, half)) return '<div class="' + cls + ' past"></div>';
+            // Out of the Tab order, so the keyboard doesn't step through every half day: New rental does the same
+            return '<button type="button" class="' + cls + ' free" tabindex="-1" data-new="' + boat.id + '" data-day="' + d + '" data-slot="' + half +
+                '" aria-label="' + esc(boat.name) + ", " + shortDay(d) + ", " + SLOTS[half].lower + ': free. New rental"></button>';
+        }).join("");
+    }
+    function rentalLabel(r) {
+        var st = STATUS[r.status], late = isOverdue(r);
+        return r.first + " " + r.last + ", " + boatById(r.boat).name + ", " + shortDay(r.day) + ", " + slotText(r.slot) + ", " + people(r.people) + ", " +
+            (late ? "overdue, " + lateText(r) : st.label) + (r.status === "held" ? ", the hold ends " + whenText(r.holdEnds) : "") +
+            (r.status === "returned" ? " at " + timeOf(r.backAt) : "");
+    }
+    function barsHTML(boat, days) {
+        var out = "", n = days.length;
+        state.rentals.forEach(function (r) {
+            var hs = r.boat === boat.id ? halvesHeld(r) : [], i = daysBetween(days[0], r.day);
+            if (!hs.length || i < 0 || i >= n) return;
+            var late = isOverdue(r), cls = late ? "late" : STATUS[r.status].cls, tag = late ? "Late" : STATUS[r.status].tag;
+            var label = esc(rentalLabel(r));
+            out += '<button type="button" class="bk ' + cls + (hs.length === 1 ? " half" : "") + '" data-rental="' + r.id + '" style="--l:' + (i * 2 + (hs[0] === "pm" ? 1 : 0)) +
+                ";--w:" + hs.length + '" aria-label="' + label + '" title="' + label + '">' +
+                (tag ? '<span class="bk-st ' + cls + '" aria-hidden="true">' + tag + "</span>" : "") + '<span class="bk-name">' + esc(r.last) +
+                '</span><span class="bk-n" aria-hidden="true">' + r.people + "</span>" + (SOURCE_ICON[r.source] || "") + "</button>";
+        });
+        state.blocks.forEach(function (k) {
+            if (k.boat !== boat.id) return;
+            var from = Math.max(0, daysBetween(days[0], k.from)), to = k.to ? Math.min(n, daysBetween(days[0], k.to)) : n;
+            if (to <= from) return;
+            // A boat taken out of service the day it came back keeps that rental's bar, so the block is
+            // drawn around the halves the rental still holds
+            var runs = [], run = null;
+            for (var h = from * 2; h < to * 2; h++) {
+                if (rentalClash(boat.id, days[h >> 1], h % 2 ? "pm" : "am")) { run = null; continue; }
+                if (run) run[1] = h + 1; else runs.push(run = [h, h + 1]);
+            }
+            var label = esc(boat.name + " out of service: " + k.reason);
+            runs.forEach(function (rn) {
+                var cutL = rn[0] === 0 && k.from < days[0], cutR = rn[1] === n * 2 && (!k.to || k.to > addDays(days[n - 1], 1));
+                out += '<button type="button" class="bk oos' + (rn[1] - rn[0] === 1 ? " half" : "") + (cutL ? " cut-l" : "") + (cutR ? " cut-r" : "") +
+                    '" data-boat-open="' + boat.id + '" style="--l:' + rn[0] + ";--w:" + (rn[1] - rn[0]) + '" aria-label="' + label + '" title="' + label +
+                    '"><span class="bk-name">Out of service</span></button>';
+            });
+        });
+        return out;
+    }
+    function renderChart() {
+        var days = [];
+        for (var i = 0; i < state.days; i++) days.push(addDays(state.start, i));
+        var head = '<div class="corner">Boat</div>' + days.map(function (d) {
+            var showMonth = d === days[0] || fmt(d, { day: "numeric" }) === "1";
+            return '<div class="dh' + (d === TODAY ? " is-today" : "") + ([0, 6].indexOf(weekday(d)) >= 0 ? " is-weekend" : "") + '"' +
+                (d === TODAY ? ' aria-current="date"' : "") + '><span class="wd">' + fmt(d, { weekday: "short" }) + '</span><span class="dn">' +
+                fmt(d, { day: "numeric" }) + "</span>" + (showMonth ? '<span class="mo">' + fmt(d, { month: "short" }) +
+                (d.slice(5) === "01-01" ? " " + yearOf(d) : "") + "</span>" : "") + "</div>";
+        }).join("") + days.map(function (d) {
+            var cls = (d === TODAY ? " is-today" : "") + ([0, 6].indexOf(weekday(d)) >= 0 ? " is-weekend" : "");
+            return '<div class="hh am' + cls + '" aria-hidden="true">AM</div><div class="hh pm' + cls + '" aria-hidden="true">PM</div>';
+        }).join("");
+        var rows = BOATS.map(function (boat) {
+            var bs = boatState(boat.id), problems = state.problems[boat.id] || [];
+            return '<div class="row"><button type="button" class="rname" data-boat-open="' + boat.id + '" aria-label="' + esc(boat.name) + ": " + BOAT_STATE[bs] +
+                (problems.length ? ", " + plural(problems.length, "problem") + " reported" : "") + '"><span class="dot ' + bs + '" aria-hidden="true"></span>' +
+                '<span class="rtext"><span class="rn">' + esc(boat.name) + '</span><span class="rs">' + BOAT_STATE[bs] + "</span></span>" +
+                (problems.length ? '<span class="flag" aria-hidden="true">!</span>' : "") + '</button><div class="lane">' +
+                days.map(function (d) { return cellsHTML(boat, d); }).join("") + barsHTML(boat, days) + "</div></div>";
+        }).join("");
+        var keep = chart.scrollLeft;
+        chart.innerHTML = '<div class="grid" style="--halves:' + days.length * 2 + '"><div class="head">' + head + "</div>" + rows + "</div>";
+        chart.scrollLeft = keep;
+        $("#range-label").textContent = rangeText(days[0], days[days.length - 1]);
+    }
+
+    // ---- Today's lists --------------------------------------------------------------------------------
+    function readyButton(boatId, cls) {
+        return '<button type="button" class="' + (cls || "btn small") + '" data-ready="' + boatId + '">Mark ' + esc(boatById(boatId).name) + " ready</button>";
+    }
+    function renderToday() {
+        var going = goingOutToday();
+        $("#going").innerHTML = going.length ? going.map(function (r) {
+            var boat = boatById(r.boat), why = r.status === "held" ? "" : cantSend(r), action;
+            if (r.status === "held") action = '<span class="note">Waiting for card</span>';
+            else if (why) action = '<span class="note">' + esc(why) + "</span>" + (state.prep[r.boat] && !outOn(r.boat) && !blockOn(r.boat, TODAY) ? readyButton(r.boat) : "");
+            else action = '<button type="button" class="btn small" data-send="' + r.id + '">Send out</button>';
+            // Past the start time and not here yet: call them, or mark a no-show
+            if (r.status === "confirmed" && started(r)) action += callLink(r, "btn small") + '<button type="button" class="btn small danger" data-noshow="' + r.id + '">Mark as no-show</button>';
+            return "<li><div>" + nameButton(r) + '<span class="meta">' + esc(boat.name) + " · " + slotText(r.slot) + " · " + people(r.people) + " · " + SOURCE[r.source] +
+                '</span></div><div class="right">' + action + "</div></li>";
+        }).join("") : '<li class="empty">Nobody else is going out today</li>';
+
+        var due = dueBackToday();
+        $("#due").innerHTML = due.length ? due.map(function (r) {
+            var meta, action;
+            if (r.status === "out") {
+                meta = "out since " + timeOf(r.outAt) + ", due back " + timeOf(SLOTS[r.slot].to) + (r.day < TODAY ? " on " + shortDay(r.day) : "");
+                action = (isOverdue(r) ? '<span class="pill late">Overdue: ' + lateText(r) + "</span>" : "") +
+                    '<button type="button" class="btn small" data-back="' + r.id + '">Back at the dock</button>';
+            } else {
+                meta = SLOTS[r.slot].name.toLowerCase() + (halvesHeld(r).length < SLOTS[r.slot].halves.length ? ", back early" : "");
+                action = '<span class="ok">Back at ' + timeOf(r.backAt) + (r.fuel != null ? " · " + r.fuel + " gal of fuel" : "") + "</span>";
+            }
+            return "<li><div>" + nameButton(r) + '<span class="meta">' + esc(boatById(r.boat).name) + " · " + meta + '</span></div><div class="right">' + action + "</div></li>";
+        }).join("") : '<li class="empty">No boats are out today</li>';
+
+        var ended = endedToday();
+        $("#ended-panel").hidden = !ended.length;
+        $("#ended").innerHTML = ended.map(function (r) {
+            var what = r.status === "expired" ? "The hold ran out at " + esc(r.endedAt) + ". " +
+                    (r.phone ? 'Call them back: <a href="' + telHref(r.phone) + '">' + esc(r.phone) + "</a>" : "No phone number given") :
+                r.status === "no_show" ? "Marked as a no-show at " + esc(r.endedAt) :
+                r.before === "held" ? "Hold released at " + esc(r.endedAt) :
+                (r.reason === "weather" ? "Cancelled for weather at " : "Cancelled at ") + esc(r.endedAt);
+            return "<li><div>" + nameButton(r) + '<span class="meta">' + esc(boatById(r.boat).name) + " · " + shortDay(r.day) + ", " + SLOTS[r.slot].lower +
+                " · " + what + "</span></div></li>";
+        }).join("");
+    }
+
+    // ---- Dock board ---------------------------------------------------------------------------------------
+    function lastBack(boatId) {
+        return state.rentals.filter(function (r) { return r.boat === boatId && r.status === "returned" && r.day === TODAY; })
+            .sort(function (a, b) { return b.backAt - a.backAt; })[0];
+    }
+    function nextRental(boatId) {
+        return goingOutToday().filter(function (r) { return r.boat === boatId; })[0];
+    }
+    function problemLines(boatId) {
+        return (state.problems[boatId] || []).map(function (p) { return '<span class="warn">Problem reported: ' + esc(p.what) + "</span>"; });
+    }
+    function callLink(r, cls) {
+        return r.phone ? '<a class="' + cls + '" href="' + telHref(r.phone) + '" aria-label="Call ' + esc(r.first + " " + r.last) + " at " + esc(r.phone) + '">Call ' + esc(r.first) + "</a>" : "";
+    }
+    function card(kind, boatId, pill, lines, actions) {
+        var boat = boatById(boatId);
+        return '<li class="ccard is-' + kind + '" data-boat="' + boatId + '"><div class="ctop"><h3>' + esc(boat.name) + '</h3><span class="pill ' + pill[0] + '">' + pill[1] +
+            '</span></div><p class="clines">' + lines.join("<br>") + "</p>" + (actions ? '<div class="cacts">' + actions + "</div>" : "") + "</li>";
+    }
+    function outCard(r) {
+        var late = isOverdue(r);
+        var lines = [esc(r.first + " " + r.last) + ", " + people(r.people) + ".", "Out since " + timeOf(r.outAt) + ". Due back " + timeOf(SLOTS[r.slot].to) + "."];
+        if (late) lines.push('<span class="warn">' + lateText(r) + ". " + (r.phone ? "Their phone: " + esc(r.phone) : "No phone number given") + "</span>");
+        return card(late ? "late" : "water", r.boat, late ? ["late", "Overdue"] : ["water", "On the water"], lines,
+            '<button type="button" class="big primary" data-back="' + r.id + '">Back at the dock</button>' + callLink(r, "big secondary"));
+    }
+    function prepCard(boat) {
+        var back = lastBack(boat.id), next = nextRental(boat.id), lines = [];
+        if (back) lines.push("Back at " + timeOf(back.backAt) + " from " + esc(back.first + " " + back.last) + (back.fuel != null ? ", " + back.fuel + " gallons of fuel used" : "") + ".");
+        lines.push(next ? "Next: " + esc(next.first + " " + next.last) + " at " + timeOf(SLOTS[next.slot].from) + ", " + people(next.people) + "." : "No more rentals today.");
+        lines = lines.concat(problemLines(boat.id));
+        return card("prep", boat.id, ["prep", "Needs fuel and cleaning"], lines, readyButton(boat.id, "big primary"));
+    }
+    function nextCard(r) {
+        var why = r.status === "held" ? "Waiting for the renter's card." : cantSend(r);
+        var lines = [esc(r.first + " " + r.last) + ", " + people(r.people) + ".", slotText(r.slot) + "."];
+        if (r.notes) lines.push("Note: " + esc(r.notes));
+        if (why) lines.push('<span class="warn">' + esc(why) + "</span>");
+        var acts = !why ? '<button type="button" class="big primary" data-send="' + r.id + '">Send out</button>' :
+            state.prep[r.boat] && !outOn(r.boat) && !blockOn(r.boat, TODAY) ? readyButton(r.boat, "big secondary") : "";
+        // Past the start time and not here yet: call them, or mark a no-show
+        if (r.status === "confirmed" && started(r)) acts += callLink(r, "big secondary") + '<button type="button" class="small-link" data-noshow="' + r.id + '">Mark as no-show</button>';
+        return card("next", r.boat, ["next", timeOf(SLOTS[r.slot].from)], lines, acts);
+    }
+    function backCard(r) {
+        return card("back", r.boat, ["back", "Back at " + timeOf(r.backAt)], [esc(r.first + " " + r.last) + ", " + SLOTS[r.slot].lower +
+            (r.fuel != null ? ". " + r.fuel + " gallons of fuel used." : ".")].concat(problemLines(r.boat)), "");
+    }
+    function renderDock() {
+        $("#dock-date").textContent = longDay(TODAY);
+        var late = overdueNow();
+        var prep = BOATS.filter(function (b) { return state.prep[b.id] && !outOn(b.id) && !blockOn(b.id, TODAY); });
+        var next = goingOutToday();
+        var water = state.rentals.filter(function (r) { return r.status === "out" && !isOverdue(r); }).sort(function (a, b) { return lateBy(b) - lateBy(a); });
+        var back = state.rentals.filter(function (r) { return r.status === "returned" && r.day === TODAY && !state.prep[r.boat]; })
+            .sort(function (a, b) { return b.backAt - a.backAt; });
+        var groups = [
+            ["late", "Overdue", "Call the renter. Tap Back at the dock when the boat is in.", late.map(outCard)],
+            ["prep", "Get these boats ready", "Fuel, clean and check them before the next renters.", prep.map(prepCard)],
+            ["next", "Going out", "In time order. Each one needs the checklist before it goes.", next.map(nextCard)],
+            ["water", "On the water", "", water.map(outCard)],
+            ["back", "Back today", "", back.map(backCard)]
+        ];
+        var html = "";
+        groups.forEach(function (g) {
+            if (!g[3].length) return;
+            html += '<section class="dgroup ' + g[0] + '" data-kind="' + g[0] + '" aria-labelledby="dg-' + g[0] + '"><h2 id="dg-' + g[0] + '">' + g[1] +
+                ' <span class="count">' + g[3].length + "</span></h2>" + (g[2] ? '<p class="sub">' + g[2] + "</p>" : "") + '<ul class="cards">' + g[3].join("") + "</ul></section>";
+        });
+        if (!html) html = '<p class="dgroup note">Nothing on the water and nobody else booked today.</p>';
+        var oos = BOATS.filter(function (b) { return blockOn(b.id, TODAY); });
+        if (oos.length) {
+            html += '<section class="dgroup oos-list" aria-labelledby="dg-oos"><h2 id="dg-oos">Out of service</h2><ul>' + oos.map(function (b) {
+                return "<li><b>" + esc(b.name) + "</b>: " + esc(blockOn(b.id, TODAY).reason) + "</li>";
+            }).join("") + "</ul></section>";
+        }
+        $("#dock-sections").innerHTML = html;
+
+        var tomorrow = addDays(TODAY, 1);
+        var list = state.rentals.filter(function (r) { return r.day === tomorrow && KEEPS.indexOf(r.status) >= 0; });
+        var parts = [["am", "morning", "mornings"], ["pm", "afternoon", "afternoons"], ["full", "full day", "full days"]].map(function (s) {
+            var n = list.filter(function (r) { return r.slot === s[0]; }).length;
+            return n ? n + " " + (n === 1 ? s[1] : s[2]) : "";
+        }).filter(Boolean);
+        var oosT = BOATS.filter(function (b) { return blockOn(b.id, tomorrow); }).map(function (b) { return b.name; });
+        $("#tomorrow").textContent = fmt(tomorrow, { weekday: "long" }) + ": " + (list.length ? plural(list.length, "rental") + " (" + parts.join(", ") + ")" : "no rentals yet") +
+            (oosT.length ? ". Out of service: " + oosT.join(", ") : "") + ".";
+    }
+
+    // Every redraw first ends the holds whose time is up, as the website does before it looks for a boat
+    function renderAll() { expireHolds(); renderClock(); renderAlert(); renderStats(); renderChart(); renderToday(); renderDock(); }
+
+    // ---- Dialogs ----------------------------------------------------------------------------------
+    var dlg = $("#dlg"), current = null, opener = null, openerKey = null;
+    // A selector that finds the same control again after the page has been redrawn
+    function keyOf(el) {
+        if (!el || !el.getAttribute) return null;
+        if (el.id) return "#" + el.id;
+        var sel = ["data-rental", "data-boat-open", "data-new", "data-day", "data-slot", "data-send", "data-back", "data-ready", "data-noshow"].filter(function (a) {
+            return el.hasAttribute(a);
+        }).map(function (a) { return "[" + a + '="' + el.getAttribute(a) + '"]'; }).join("");
+        return sel ? el.tagName.toLowerCase() + "." + el.classList[0] + sel : null;
+    }
+    function showDialog(title, html, ctx, from) {
+        current = ctx;
+        opener = from || document.activeElement;
+        openerKey = keyOf(opener);
+        $("#dlg-title").textContent = title;
+        $("#dlg-body").innerHTML = html;
+        // A dialog that has one thing to say (the confirmation code) says it when it opens
+        var desc = $("#dlg-body [data-desc]");
+        if (desc) { desc.id = "dlg-desc"; dlg.setAttribute("aria-describedby", "dlg-desc"); } else dlg.removeAttribute("aria-describedby");
+        if (!dlg.open) dlg.showModal();
+        var first = $("#dlg-body [autofocus]") || $("#dlg-body input:not(:disabled), #dlg-body select, #dlg-body textarea, #dlg-body button");
+        if (first) first.focus();
+    }
+    // Back to the control that opened the dialog, or its redrawn twin, or else the view's heading
+    function restoreFocus() {
+        var back = opener && document.contains(opener) ? opener : openerKey && $(openerKey);
+        if (!back || back.closest("[hidden]")) back = $(state.view === "dock" ? "#h-dock" : "#h-chart");
+        back.focus();
+    }
+    function closeDialog() {
+        if (dlg.open) dlg.close();
+        current = null;
+        restoreFocus();
+    }
+    // Esc and the close button land here. The event comes a moment after the dialog closes, so it
+    // does nothing if another dialog has opened since.
+    dlg.addEventListener("close", function () {
+        if (dlg.open) return;
+        current = null;
+        restoreFocus();
+    });
+    function btn(action, label, kind, attrs) {
+        return '<button type="button" class="btn ' + (kind || "") + '" data-do="' + action + '"' + (attrs || "") + ">" + label + "</button>";
+    }
+    function finish(message) { renderAll(); closeDialog(); toast(message); }
+    function focusFirst() { var first = $("#dlg-body [autofocus]") || $("#dlg-body input:not(:disabled), #dlg-body select, #dlg-body button"); if (first) first.focus(); }
+    // The message sits under the form, so it's scrolled into view on a short screen
+    function showError(el, html) { el.innerHTML = html; el.hidden = false; if (el.scrollIntoView) el.scrollIntoView({ block: "nearest" }); }
+
+    function statusText(r) {
+        var label = STATUS[r.status].label, on = function (day) { return day === TODAY ? " today" : " on " + shortDay(day); };
+        if (r.status === "held") return label + ". The hold ends at " + whenText(r.holdEnds) + ".";
+        if (r.status === "out") {
+            return label + " since " + timeOf(r.outAt) + (isOverdue(r) ? ". Overdue: " + lateText(r) + "." :
+                lateBy(r) >= 0 ? ". Due back now." : ". Due back at " + timeOf(SLOTS[r.slot].to) + ".");
+        }
+        if (r.status === "returned") {
+            return label + (r.day === TODAY ? "" : on(r.day)) + " at " + timeOf(r.backAt) +
+                (halvesHeld(r).length < SLOTS[r.slot].halves.length ? ". Back early, so the afternoon is free again." : "");
+        }
+        if (r.status === "cancelled") {
+            return (r.before === "held" ? "Hold released" : r.reason === "weather" ? "Cancelled for weather" : label) + (r.endedAt ? " at " + r.endedAt : "") + (r.endedOn ? on(r.endedOn) : "");
+        }
+        if (r.status === "no_show" || r.status === "expired") return label + (r.endedAt ? " at " + r.endedAt : "") + (r.endedOn ? on(r.endedOn) : "");
+        return label;
+    }
+    var CHECKLIST = [
+        "Photo ID checked: the driver is 21 or older",
+        "Boating safety card checked, if the driver needs one",
+        "Safety talk given, with the river map",
+        "Life jackets on board for everyone",
+        "Rental agreement signed"
+    ];
+    function sendHTML(r) {
+        var boat = boatById(r.boat), why = cantSend(r);
+        if (why) {
+            var canReady = state.prep[r.boat] && !outOn(r.boat, r.id) && !blockOn(r.boat, TODAY) && !slotOver(r.day, r.slot);
+            return '<p class="why">' + esc(why) + '</p><div class="acts">' + (canReady ? btn("ready", "Mark " + esc(boat.name) + " ready", "primary") : "") + btn("details", "Back") + "</div>";
+        }
+        return '<form id="send" class="stack" novalidate><p>Before <b>' + esc(boat.name) + "</b> goes out with <b>" + esc(r.first + " " + r.last) + "</b> (" + people(r.people) + "):</p>" +
+            '<fieldset class="src"><legend>Check each one <span class="tag">Sample list</span></legend>' +
+            CHECKLIST.map(function (c, i) {
+                return '<label class="choice"><input type="checkbox" name="c' + i + '"> ' + esc(i === 3 ? "Life jackets on board for all " + people(r.people) : c) + "</label>";
+            }).join("") + "</fieldset>" +
+            '<div class="err" id="send-err" role="alert" hidden></div>' +
+            '<div class="acts"><button type="submit" class="btn primary">Send out at ' + nowTime() + "</button>" + btn("details", "Back") + "</div></form>";
+    }
+    function returnHTML(r) {
+        var boat = boatById(r.boat);
+        // The time it came in can be set earlier, for a boat that was back before anyone tapped it in
+        return '<form id="ret" class="stack" novalidate><p><b>' + esc(boat.name) + "</b> with " + esc(r.first + " " + r.last) + ". Out since " + timeOf(r.outAt) +
+            ", due back " + timeOf(SLOTS[r.slot].to) + ".</p>" +
+            '<div class="f2"><label><span>Back at <span class="opt">change it if it was earlier</span></span><input type="time" name="back" value="' + hhmm(clock()) + '" step="60"></label>' +
+            '<label><span>Fuel to fill it up <span class="opt">gallons</span></span><input type="number" name="fuel" min="0" max="60" step="0.5" inputmode="decimal" autofocus></label></div>' +
+            '<p class="note">Fuel is ' + money(FUEL_PRICE) + ' a gallon <span class="tag">Sample</span>. It\'s added to the rental.</p>' +
+            '<label><span>Anything wrong with the boat? <span class="opt">optional</span></span><textarea name="problem" rows="2" placeholder="For example: a damaged prop, a torn seat, the engine runs rough"></textarea></label>' +
+            '<p class="note">Damage, such as to the prop, has a fee. The amounts are still to be set.</p>' +
+            '<div class="err" id="ret-err" role="alert" hidden></div>' +
+            '<div class="acts"><button type="submit" class="btn primary">Back at the dock</button>' + btn("details", "Back") + "</div></form>";
+    }
+    function rentalHTML(r, mode, message) {
+        var boat = boatById(r.boat), charge = money(priceWithTax(r.slot));
+        if (mode === "change") return changeHTML(r);
+        if (mode === "send") return sendHTML(r);
+        if (mode === "return") return returnHTML(r);
+        if (mode === "move") {
+            var options = freeBoats(r.day, r.slot, r.id).filter(function (b) { return b.id !== r.boat; });
+            return "<p>Boats free " + thatTime(r.slot) + " (" + shortDay(r.day) + "):</p>" + (options.length ?
+                '<label>Move to<select id="move-to">' + options.map(function (b) { return '<option value="' + b.id + '">' + esc(b.name) + "</option>"; }).join("") +
+                "</select></label>" + '<div class="acts">' + btn("move-go", "Move the rental", "primary") + btn("details", "Back") + "</div>" :
+                '<p class="note">No other boat is free then.</p><div class="acts">' + btn("details", "Back") + "</div>");
+        }
+        if (mode === "cancel") {
+            if (r.status === "held") {
+                return '<div class="confirm"><p><b>Release this hold?</b> ' + esc(boat.name) + " is free again " + thatTime(r.slot) + '.</p></div><div class="acts">' +
+                    btn("cancel-go", "Yes, release it", "danger") + btn("details", "Keep it") + "</div>";
+            }
+            // Says whether this cancellation is still free, for this rental's start time
+            var dl = cancelDeadline(r);
+            return '<div class="confirm"><p><b>Cancel this rental?</b> ' + esc(boat.name) + " is free again " + thatTime(r.slot) + ".</p>" +
+                '<p class="note">' + (dl.past
+                    ? "<b>Late cancellation:</b> free cancellation ended at " + whenText(dl.stamp) + ". Unless it's for weather, " + chargeText(r) + "."
+                    : "<b>No charge:</b> free cancellation runs until " + whenText(dl.stamp) + ", the day before.") +
+                ' <span class="tag">Sample rule</span></p></div>' +
+                '<div class="acts">' + btn("cancel-go", "Cancel: the renter asked", "danger") + btn("weather-go", "Cancel for weather, no charge", "danger") + btn("details", "Keep it") + "</div>";
+        }
+        if (mode === "no-show") {
+            return '<div class="confirm"><p><b>Mark as a no-show?</b> ' + esc(boat.name) + " is free again " + thatTime(r.slot) + ".</p>" +
+                '<p class="note">' + cap(chargeText(r)) + ". It goes through at the end of the day, so a no-show marked by mistake can be undone until then." +
+                ' <span class="tag">Sample rule</span></p></div><div class="acts">' +
+                btn("no-show-go", "Yes, mark as no-show", "danger") + btn("details", "Back") + "</div>";
+        }
+        // Every value is HTML, so each one from a form is escaped here
+        var facts = [
+            ["Confirmation", esc(r.conf)], ["Boat", esc(boat.name)], ["Day", longDay(r.day)], ["Time", slotText(r.slot)],
+            ["People", people(r.people)], ["Status", esc(statusText(r))],
+            ["Came in by", SOURCE[r.source] + (r.takenBy ? ", taken by " + esc(r.takenBy) : "")],
+            ["Phone", r.phone ? '<a href="' + telHref(r.phone) + '">' + esc(r.phone) + "</a>" : "None given"],
+            ["Email", esc(r.email || "None given")], ["Notes", esc(r.notes || "None")]
+        ];
+        if (KEEPS.indexOf(r.status) >= 0) facts.push(["Bill", billText(r) + ' <span class="tag">Sample prices</span>']);
+        if (r.status === "no_show") facts.push(["Charge", charge + " to the saved card" + (r.endedOn === TODAY ? ", at the end of the day" : "")]);
+        if (r.status === "cancelled" && r.before === "confirmed") facts.push(["Charge", r.late && r.reason !== "weather" ? charge + " to the saved card" : "None"]);
+        if (r.problem) facts.push(["Problem reported", esc(r.problem)]);
+        var acts = [], why = "";
+        if (r.status === "held") acts.push(btn("card", "Sample only: the renter adds their card", "primary"));
+        if (r.status === "confirmed" && r.day === TODAY) {
+            why = cantSend(r);
+            if (!why) acts.push(btn("send", "Send out", "primary"));
+            else if (state.prep[r.boat] && !outOn(r.boat, r.id) && !blockOn(r.boat, TODAY) && !slotOver(r.day, r.slot)) acts.push(btn("ready", "Mark " + esc(boat.name) + " ready", "primary"));
+        }
+        if (r.status === "out") acts.push(btn("return", "Back at the dock", "primary"));
+        if (r.status === "held" || r.status === "confirmed") acts.push(btn("change", "Change rental"), btn("move", "Move to another boat"));
+        if (r.status === "held") acts.push(btn("cancel", "Release the hold", "danger"));
+        if (r.status === "confirmed") acts.push(btn("cancel", "Cancel rental", "danger"));
+        if (r.status === "confirmed" && started(r)) acts.push(btn("no-show", "Mark as no-show", "danger"));
+        if (r.status === "out") acts.push(btn("undo-send", "Undo: it hasn't gone out"));
+        if (r.status === "returned" && r.day === TODAY) acts.push(btn("undo-return", "Undo: it isn't back"));
+        if (r.status === "cancelled" && r.before === "confirmed" && r.endedOn === TODAY) acts.push(btn("restore", "Undo the cancellation"));
+        if (r.status === "no_show" && r.endedOn === TODAY) acts.push(btn("restore", "Undo the no-show"));
+        return '<dl class="facts">' + facts.map(function (f) { return "<div><dt>" + f[0] + "</dt><dd>" + f[1] + "</dd></div>"; }).join("") + "</dl>" +
+            (r.status === "held" ? '<p class="note">The hold turns into a rental by itself when the renter adds their card on Stripe\'s page. Staff can\'t mark a card as received. The first button below only shows what happens.</p>' : "") +
+            (why ? '<p class="why">' + esc(why) + "</p>" : "") +
+            (message ? '<div class="err" role="alert">' + esc(message) + "</div>" : "") +
+            (acts.length ? '<div class="acts">' + acts.join("") + "</div>" : "");
+    }
+    function wireMode(r, mode) {
+        if (mode === "send" && $("#send")) $("#send").addEventListener("submit", function (e) { submitSend(e, r); });
+        if (mode === "return") $("#ret").addEventListener("submit", function (e) { submitReturn(e, r); });
+        if (mode === "change") wireChange(r);
+    }
+    function showRental(r, mode, message) { $("#dlg-body").innerHTML = rentalHTML(r, mode, message); focusFirst(); wireMode(r, mode); }
+    function openRental(id, from, mode) {
+        var r = rentalById(id);
+        if (!r) return;
+        showDialog(r.first + " " + r.last, rentalHTML(r, mode), { kind: "rental", id: id }, from);
+        wireMode(r, mode);
+    }
+    function submitSend(e, r) {
+        e.preventDefault();
+        var boxes = $$('#send input[type="checkbox"]'), missing = boxes.filter(function (b) { return !b.checked; });
+        if (missing.length) {
+            showError($("#send-err"), "Tick every item before the boat goes out. " + plural(missing.length, "item") + " still to check.");
+            missing[0].focus();
+            return;
+        }
+        var why = cantSend(r);
+        if (why) { showRental(r, "send"); return; }
+        r.status = "out";
+        r.outAt = clock();
+        finish(boatById(r.boat).name + " is out with " + r.first + " " + r.last + ". Due back at " + timeOf(SLOTS[r.slot].to) + ".");
+    }
+    function submitReturn(e, r) {
+        e.preventDefault();
+        var f = e.target.elements, fuel = f.fuel.value.trim(), problem = f.problem.value.trim(), n = Number(fuel), back = minutesOf(f.back.value);
+        var wrong = back == null ? ["back", "Enter the time the boat came back."] :
+            back > clock() ? ["back", "The time it came back can't be later than now, " + nowTime() + "."] :
+            r.day === TODAY && back < r.outAt ? ["back", "It went out at " + timeOf(r.outAt) + ", so it can't have come back before then."] :
+            fuel === "" || !(n >= 0) || n > 60 ? ["fuel", "Enter the gallons of fuel it took to fill it up, or 0."] : null;
+        ["back", "fuel"].forEach(function (name) {
+            if (wrong && wrong[0] === name) f[name].setAttribute("aria-invalid", "true"); else f[name].removeAttribute("aria-invalid");
+        });
+        if (wrong) {
+            showError($("#ret-err"), esc(wrong[1]));
+            f[wrong[0]].focus();
+            return;
+        }
+        var boat = boatById(r.boat);
+        r.status = "returned";
+        r.backAt = back;
+        r.fuel = n;
+        r.undoPrep = !state.prep[r.boat];
+        state.prep[r.boat] = true;
+        if (problem) {
+            r.problem = problem;
+            r.problemId = "q" + (++seq);
+            (state.problems[r.boat] || (state.problems[r.boat] = [])).push({ id: r.problemId, what: problem, at: nowTime(), from: r.first + " " + r.last });
+        }
+        finish(boat.name + " is back" + (back < clock() ? " (at " + timeOf(back) + ")" : "") + ". Fuel: " + plural(n, "gallon") + ", " + money(n * FUEL_PRICE) +
+            ", added to the rental: " + money(priceWithTax(r.slot) + n * FUEL_PRICE) + " in all." + (problem ? " The problem is on the boat's record." : "") +
+            (halvesHeld(r).length < SLOTS[r.slot].halves.length ? " The afternoon is free again." : ""));
+    }
+
+    // ---- Forms: new rental and changes -------------------------------------------------------------
+    function boatOptions(selected) {
+        return BOATS.map(function (b) { return '<option value="' + b.id + '"' + (b.id === selected ? " selected" : "") + ">" + esc(b.name) + "</option>"; }).join("");
+    }
+    function numberOptions(from, to, selected) {
+        var out = "";
+        for (var i = from; i <= to; i++) out += '<option value="' + i + '"' + (i === selected ? " selected" : "") + ">" + i + "</option>";
+        return out;
+    }
+    function slotChoices(selected) {
+        return '<fieldset class="src"><legend>Time</legend>' + ["am", "pm", "full"].map(function (s) {
+            return '<label class="choice"><input type="radio" name="slot" value="' + s + '"' + (s === selected ? " checked" : "") + "> " + slotText(s) +
+                " · $" + SLOTS[s].price + "</label>";
+        }).join("") + "</fieldset>";
+    }
+    // The boat list says which boats are taken at the time chosen, so nobody has to save to find out
+    function markBoats(form, ignoreId) {
+        var day = form.elements.day.value, slot = form.elements.slot.value;
+        $$("option", form.elements.boat).forEach(function (o) {
+            var taken = day && slot && (blockOn(o.value, day) ? " (out of service)" : rentalClash(o.value, day, slot, ignoreId) ? " (booked)" : "");
+            o.textContent = boatById(o.value).name + (taken || "");
+        });
+    }
+    function wireTimeForm(form, ignoreId) {
+        function update() { markBoats(form, ignoreId); }
+        form.elements.day.addEventListener("change", update);
+        $$('input[name="slot"]', form).forEach(function (r) { r.addEventListener("change", update); });
+        update();
+    }
+    function chip(b) { return '<button type="button" class="chip" data-pick="' + b.id + '">' + esc(b.name) + "</button>"; }
+    function clashHTML(boatId, day, slot, ignoreId) {
+        var boat = boatById(boatId), k = blockOn(boatId, day), r = rentalClash(boatId, day, slot, ignoreId), alts = freeBoats(day, slot, ignoreId);
+        return esc(boat.name) + (k ? " is out of service " + thatTime("full") + " (" + esc(k.reason) + ")." :
+            " is already booked " + thatTime(slot) + " (" + esc(r.first + " " + r.last) + ", " + SLOTS[r.slot].lower + ").") + " " +
+            (alts.length ? "Free boats then: " + alts.map(chip).join("") : "No other boat is free then.");
+    }
+    function timeProblem(day, slot) {
+        if (!day) return "Choose a day.";
+        if (day < TODAY) return "The day can't be before today.";
+        if (slotOver(day, slot)) return "The " + SLOTS[slot].lower + " is over today. Choose a later time or day.";
+        // A full day would take a morning that's already gone
+        if (slot === "full" && slotOver(day, "am")) return "The morning is over, so a full day can't start today. Choose the afternoon, or another day.";
+        return "";
+    }
+    // Phone numbers: ten digits with the area code, or an international number starting with +
+    function phoneProblem(value, required) {
+        var digits = value.replace(/\D/g, "");
+        if (!digits) return required ? "Enter a 10-digit phone number for a phone rental." : "";
+        var ok = value.trim().charAt(0) === "+" ? digits.length >= 8 && digits.length <= 15 : digits.length === 10 || (digits.length === 11 && digits[0] === "1");
+        return ok ? "" : "Enter a 10-digit phone number with the area code, like (352) 555-0123.";
+    }
+    function emailProblem(value, required) {
+        if (!value) return required ? "Enter the renter's email. The website sends their confirmation there." : "";
+        return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value) ? "" : "Enter an email address like name@example.com.";
+    }
+    // A US number typed as ten digits is tidied up as (352) 555-0123
+    function tidyPhone(input) {
+        input.addEventListener("blur", function () {
+            var digits = this.value.replace(/\D/g, "");
+            if (this.value.trim().charAt(0) === "+") return;
+            if (digits.length === 11 && digits[0] === "1") digits = digits.slice(1);
+            if (digits.length === 10) this.value = "(" + digits.slice(0, 3) + ") " + digits.slice(3, 6) + "-" + digits.slice(6);
+        });
+    }
+    // Marks the boxes with problems, and lists the problems under the form
+    function showProblems(form, err, problems, names) {
+        names.forEach(function (n) {
+            var bad = problems.some(function (p) { return p[0] === n; });
+            if (bad) form.elements[n].setAttribute("aria-invalid", "true"); else form.elements[n].removeAttribute("aria-invalid");
+        });
+        if (!problems.length) return false;
+        showError(err, problems.map(function (p) { return esc(p[1]); }).join(" "));
+        form.elements[problems[0][0]].focus();
+        return true;
+    }
+    function openNew(boatId, day, slot, from) {
+        var boat = boatById(boatId) || BOATS[0];
+        var html = '<form id="nb" class="stack" novalidate>' +
+            '<div class="f2"><label>Boat<select name="boat">' + boatOptions(boat.id) + "</select></label>" +
+            '<label>Day<input type="date" name="day" value="' + day + '" min="' + TODAY + '"></label></div>' +
+            slotChoices(slot || "am") +
+            '<div class="f2"><label>First name<input name="first" autocomplete="off"></label><label>Last name<input name="last" autocomplete="off"></label></div>' +
+            '<div class="f2"><label>Mobile phone<input name="phone" type="tel" inputmode="tel" autocomplete="off"></label>' +
+            '<label><span>Email <span class="opt">optional</span></span><input name="email" type="email" autocomplete="off"></label></div>' +
+            '<label>People on the boat<select name="people">' + numberOptions(1, CAPACITY, 4) + "</select></label>" +
+            '<fieldset class="src"><legend>How did this rental come in?</legend>' +
+            '<label class="choice"><input type="radio" name="source" value="phone" checked> Phone call</label>' +
+            '<label class="choice"><input type="radio" name="source" value="walk_in"> Walk-in</label>' +
+            '<label class="choice"><input type="radio" name="source" value="ledger"> Copied from the paper ledger</label></fieldset>' +
+            '<label><span>Notes <span class="opt">optional</span></span><textarea name="notes" rows="2" placeholder="First-time driver, bringing a tube"></textarea></label>' +
+            '<p class="note">Card numbers are never typed here.</p>' +
+            '<div class="err" id="nb-err" role="alert" hidden></div>' +
+            '<div class="acts"><button type="submit" class="btn primary">Save rental</button><button type="button" class="btn" data-close>Cancel</button></div></form>';
+        showDialog("New rental", html, { kind: "new" }, from);
+        var form = $("#nb");
+        form.addEventListener("submit", submitNew);
+        wireTimeForm(form, null);
+        tidyPhone(form.elements.phone);
+    }
+    function submitNew(e) {
+        e.preventDefault();
+        if (expireHolds()) renderAll();
+        var form = e.target, f = form.elements, err = $("#nb-err");
+        var v = {
+            boat: f.boat.value, day: f.day.value, slot: f.slot.value, first: f.first.value.trim(), last: f.last.value.trim(),
+            phone: f.phone.value.trim(), email: f.email.value.trim(), people: +f.people.value, source: f.source.value, notes: f.notes.value.trim()
+        };
+        var problems = [];
+        if (!v.first) problems.push(["first", "Enter the renter's first name."]);
+        if (!v.last) problems.push(["last", "Enter the renter's last name."]);
+        var pp = phoneProblem(v.phone, v.source === "phone"), ep = emailProblem(v.email, false), t = timeProblem(v.day, v.slot);
+        if (pp) problems.push(["phone", pp]);
+        if (ep) problems.push(["email", ep]);
+        if (t) problems.push(["day", t]);
+        if (showProblems(form, err, problems, ["first", "last", "phone", "email", "day"])) return;
+        if (!freeFor(v.boat, v.day, v.slot)) { showError(err, clashHTML(v.boat, v.day, v.slot)); return; }
+        var r = {
+            id: "r" + (++seq), conf: newCode(), boat: v.boat, day: v.day, slot: v.slot, status: "confirmed", source: v.source,
+            first: v.first, last: v.last, people: v.people, phone: v.phone, email: v.email, notes: v.notes, takenBy: "Bait house"
+        };
+        state.rentals.push(r);
+        if (r.day < state.start || r.day >= addDays(state.start, state.days)) state.start = r.day;
+        renderAll();
+        showSaved(r);
+    }
+    // The confirmation code stays on screen until staff close it, so it can be read back to the renter
+    var TELL = { phone: "Read it back to the caller.", walk_in: "Give it to the renter.", ledger: "Write it next to the rental in the paper ledger." };
+    function showSaved(r) {
+        var boat = boatById(r.boat);
+        // A walk-in about to go can go straight to the checklist
+        var soon = r.day === TODAY && !cantSend(r) && SLOTS[r.slot].from - clock() <= 60;
+        var html = '<div class="done-box" data-desc><p>Confirmation code</p><p class="code">' + esc(r.conf) + "</p><p>" + (TELL[r.source] || "") + "</p></div>" +
+            '<dl class="facts"><div><dt>Renter</dt><dd>' + esc(r.first + " " + r.last) + ", " + people(r.people) + "</dd></div>" +
+            "<div><dt>Boat</dt><dd>" + esc(boat.name) + "</dd></div>" +
+            "<div><dt>When</dt><dd>" + shortDay(r.day) + ", " + slotText(r.slot) + "</dd></div>" +
+            "<div><dt>Status</dt><dd>" + esc(statusText(r)) + "</dd></div></dl>" +
+            '<div class="acts"><button type="button" class="btn primary" data-close autofocus>Done</button>' + (soon ? btn("send-now", "Send out now") : "") + "</div>";
+        showDialog("Saved: " + boat.name, html, { kind: "saved", id: r.id }, $('.bk[data-rental="' + r.id + '"]') || $("#new-rental"));
+    }
+    function changeHTML(r) {
+        return '<form id="cb" class="stack" novalidate>' +
+            '<div class="f2"><label>First name<input name="first" value="' + esc(r.first) + '" autocomplete="off"></label>' +
+            '<label>Last name<input name="last" value="' + esc(r.last) + '" autocomplete="off"></label></div>' +
+            '<div class="f2"><label><span>Mobile phone' + (r.source === "phone" ? "" : ' <span class="opt">optional</span>') + '</span><input name="phone" type="tel" inputmode="tel" value="' + esc(r.phone) + '" autocomplete="off"></label>' +
+            '<label><span>Email' + (r.source === "web" ? "" : ' <span class="opt">optional</span>') + '</span><input name="email" type="email" value="' + esc(r.email) + '" autocomplete="off"></label></div>' +
+            '<div class="f2"><label>Boat<select name="boat">' + boatOptions(r.boat) + "</select></label>" +
+            '<label>Day<input type="date" name="day" value="' + r.day + '" min="' + TODAY + '"></label></div>' +
+            slotChoices(r.slot) +
+            '<label>People on the boat<select name="people">' + numberOptions(1, CAPACITY, r.people) + "</select></label>" +
+            '<label><span>Notes <span class="opt">optional</span></span><textarea name="notes" rows="2">' + esc(r.notes) + "</textarea></label>" +
+            '<div class="err" id="cb-err" role="alert" hidden></div>' +
+            '<div class="acts"><button type="submit" class="btn primary">Save changes</button>' + btn("details", "Back") + "</div></form>";
+    }
+    function wireChange(r) {
+        var form = $("#cb");
+        wireTimeForm(form, r.id);
+        tidyPhone(form.elements.phone);
+        form.addEventListener("submit", function (e) { submitChange(e, r); });
+    }
+    function submitChange(e, r) {
+        e.preventDefault();
+        var form = e.target, f = form.elements, err = $("#cb-err"), wasHeld = r.status === "held";
+        if (expireHolds()) renderAll();
+        if (wasHeld && r.status === "expired") { showError(err, "This hold ran out at " + esc(r.endedAt) + ", so it can't be changed. If the boat is still free, make a new rental."); return; }
+        var v = {
+            first: f.first.value.trim(), last: f.last.value.trim(), phone: f.phone.value.trim(), email: f.email.value.trim(),
+            boat: f.boat.value, day: f.day.value, slot: f.slot.value, people: +f.people.value, notes: f.notes.value.trim()
+        };
+        var problems = [];
+        if (!v.first) problems.push(["first", "Enter the renter's first name."]);
+        if (!v.last) problems.push(["last", "Enter the renter's last name."]);
+        var pp = phoneProblem(v.phone, r.source === "phone"), ep = emailProblem(v.email, r.source === "web");
+        if (pp) problems.push(["phone", pp]);
+        if (ep) problems.push(["email", ep]);
+        // The time is checked only when it changes, so a renter running late can still have their details fixed
+        var t = v.day === r.day && v.slot === r.slot ? "" : timeProblem(v.day, v.slot);
+        if (t) problems.push(["day", t]);
+        if (showProblems(form, err, problems, ["first", "last", "phone", "email", "day"])) return;
+        if (!freeFor(v.boat, v.day, v.slot, r.id)) { showError(err, clashHTML(v.boat, v.day, v.slot, r.id)); return; }
+        var was = boatById(r.boat);
+        Object.assign(r, v);
+        finish("Saved: " + r.first + " " + r.last + ", " + boatById(r.boat).name + ", " + shortDay(r.day) + ", " + SLOTS[r.slot].lower +
+            (was.id !== r.boat ? ", moved from " + was.name : "") + ".");
+    }
+
+    // ---- Boats: out of service and problems --------------------------------------------------------
+    // The first rental from `from` up to `to`, by day and time
+    function firstRental(boatId, from, to) {
+        return state.rentals.filter(function (r) {
+            return r.boat === boatId && halvesHeld(r).length && r.day >= from && (!to || r.day < to) && r.status !== "returned";
+        }).sort(byTime)[0];
+    }
+    function boatHTML(id) {
+        var boat = boatById(id), bs = boatState(id), problems = state.problems[id] || [];
+        var now = blockOn(id, TODAY);
+        var later = state.blocks.filter(function (k) { return k.boat === id && k.from > TODAY; }).sort(function (a, b) { return a.from < b.from ? -1 : 1; });
+        var html = '<dl class="facts"><div><dt>Boat</dt><dd>' + esc(BOAT_INFO) + ' <span class="tag">Sample</span></dd></div><div><dt>Today</dt><dd><span class="dot ' + bs +
+            '" aria-hidden="true"></span> ' + BOAT_STATE[bs] + "</dd></div></dl>";
+        if (problems.length) {
+            html += '<section class="plist" aria-labelledby="h-probs"><h3 id="h-probs">Problems reported</h3><ul>' + problems.map(function (p) {
+                return "<li><span>" + esc(p.what) + '<span class="meta">Reported at ' + esc(p.at) + (p.from ? " when " + esc(p.from) + " came back" : "") + "</span></span>" +
+                    btn("fixed", "Mark fixed", "small", ' data-problem="' + p.id + '" aria-label="Mark fixed: ' + esc(p.what) + '"') + "</li>";
+            }).join("") + "</ul></section>";
+        }
+        if (now) {
+            html += '<div class="oos-box"><p><b>Out of service</b> ' + (now.from < TODAY ? "since " : "from ") + shortDay(now.from) +
+                (now.to ? ", back in service " + shortDay(now.to) : ", until it's fixed") + ": " + esc(now.reason) + ".</p>" +
+                '<p class="note">While it\'s out of service, the boat can\'t be rented online or at the bait house.</p><div class="acts">' +
+                btn("back-in-service", "Back in service today", "primary") + "</div></div>";
+        }
+        if (later.length) {
+            html += '<section class="plist" aria-labelledby="h-later"><h3 id="h-later">Planned out of service</h3><ul>' + later.map(function (k) {
+                var when = "From " + shortDay(k.from) + (k.to ? ", back in service " + shortDay(k.to) : ", until it's fixed");
+                return "<li><span>" + when + ": " + esc(k.reason) + "</span>" +
+                    btn("unplan", "Cancel this", "small danger", ' data-block="' + k.id + '" aria-label="Cancel this: ' + esc(when) + '"') + "</li>";
+            }).join("") + "</ul></section>";
+        }
+        if (!now) {
+            html += '<form id="oos-form" class="stack oos-form" novalidate><h3>Take it out of service</h3>' +
+                '<div class="f2"><label>From<input type="date" name="from" value="' + TODAY + '"></label>' +
+                '<label><span>Back in service <span class="opt">optional</span></span><input type="date" name="to"></label></div>' +
+                '<label>Reason<input name="reason" placeholder="Engine service, torn seat, new canopy" autocomplete="off"></label>' +
+                '<p class="note">While it\'s out of service, the boat can\'t be rented online or at the bait house.</p>' +
+                '<div class="err" id="oos-err" role="alert" hidden></div>' +
+                '<div class="acts"><button type="submit" class="btn danger">Take out of service</button></div></form>';
+        }
+        return html;
+    }
+    function openBoat(id, from) {
+        showDialog(boatById(id).name, boatHTML(id), { kind: "boat", id: id }, from);
+        var form = $("#oos-form");
+        if (form) form.addEventListener("submit", function (e) { submitOutOfService(e, id); });
+    }
+    function submitOutOfService(e, id) {
+        e.preventDefault();
+        var f = e.target.elements, err = $("#oos-err"), boat = boatById(id);
+        var k = { id: "k" + (++seq), boat: id, from: f.from.value, to: f.to.value || null, reason: f.reason.value.trim() };
+        if (!k.reason) { f.reason.setAttribute("aria-invalid", "true"); showError(err, "Say what's wrong, so the team knows."); f.reason.focus(); return; }
+        f.reason.removeAttribute("aria-invalid");
+        if (!k.from || k.from < TODAY) { showError(err, "The first day can't be before today."); return; }
+        if (k.to && k.to <= k.from) { showError(err, "The back-in-service day must be after the first day."); return; }
+        var other = blockClash(id, k.from, k.to);
+        if (other) {
+            showError(err, esc(boat.name) + " is already out of service from " + shortDay(other.from) + (other.to ? ", back in service " + shortDay(other.to) : ", until it's fixed") +
+                " (" + esc(other.reason) + "). Choose days that don't overlap.");
+            return;
+        }
+        // Name the first rental in the way, by day and time
+        var r = firstRental(id, k.from, k.to);
+        if (r) {
+            showError(err, r.status === "out" ? esc(boat.name) + " is out with " + esc(r.first + " " + r.last) + " now. Take it out of service once it's back." :
+                esc(boat.name) + " has a rental on " + shortDay(r.day) + ", " + SLOTS[r.slot].lower + " (" + esc(r.first + " " + r.last) +
+                "). Move that rental to another boat first.");
+            return;
+        }
+        state.blocks.push(k);
+        finish(boat.name + " is out of service" + (k.from > TODAY ? " from " + shortDay(k.from) : "") + (k.to ? " until " + shortDay(k.to) : "") + ". It can't be rented until then.");
+    }
+
+    function dialogAction(what, el) {
+        if (!current) return;
+        if (current.kind === "saved" && what === "send-now") {
+            current = { kind: "rental", id: current.id };
+            var s = rentalById(current.id);
+            $("#dlg-title").textContent = s.first + " " + s.last;
+            dlg.removeAttribute("aria-describedby");
+            showRental(s, "send");
+            return;
+        }
+        if (current.kind === "rental") {
+            var r = rentalById(current.id), boat = boatById(r.boat), name = r.first + " " + r.last, wasHeld = r.status === "held";
+            if (expireHolds()) renderAll();
+            if (wasHeld && r.status === "expired" && what !== "details") {
+                showRental(r, null, "This hold ran out at " + r.endedAt + ", so it can't become a rental now. If the boat is still free, make a new rental.");
+                return;
+            }
+            if (what === "card") {
+                r.status = "confirmed";
+                delete r.holdEnds; // as in the database, a booked rental has no hold end time
+                finish("Card received: " + name + "'s hold on " + boat.name + " is now a rental.");
+            }
+            else if (what === "ready") {
+                delete state.prep[r.boat];
+                renderAll();
+                showRental(r, r.day === TODAY && r.status === "confirmed" ? "send" : null);
+                toast(boat.name + " is ready.");
+            }
+            else if (what === "undo-send") {
+                r.status = "confirmed";
+                delete r.outAt;
+                finish(boat.name + " is back on the booked list with " + name + ".");
+            }
+            else if (what === "undo-return") {
+                var other = outOn(r.boat, r.id), block = blockOn(r.boat, TODAY);
+                if (other) { showRental(r, null, other.first + " " + other.last + " has " + boat.name + " now, so this can't be undone."); return; }
+                // A boat taken out of service since it came back can't be on the water
+                if (block) { showRental(r, null, boat.name + " was taken out of service after it came back (" + block.reason + "), so this can't be undone. Put it back in service first."); return; }
+                // A full day that came back early gave its afternoon back. If that's been rented since, it can't come back.
+                var since = r.slot === "full" && rentalClash(r.boat, r.day, "pm", r.id);
+                if (since) { showRental(r, null, boat.name + "'s afternoon is rented to " + since.first + " " + since.last + " now, so this can't be undone."); return; }
+                r.status = "out";
+                delete r.backAt;
+                delete r.fuel;
+                if (r.undoPrep) delete state.prep[r.boat];
+                if (r.problemId && state.problems[r.boat]) {
+                    state.problems[r.boat] = state.problems[r.boat].filter(function (p) { return p.id !== r.problemId; });
+                    if (!state.problems[r.boat].length) delete state.problems[r.boat];
+                }
+                delete r.problem;
+                delete r.problemId;
+                delete r.undoPrep;
+                finish(boat.name + " is out with " + name + " again.");
+            }
+            else if (what === "restore") {
+                // Undoes a cancellation or a no-show made today, if the time and the boat are still free. Says which one isn't.
+                var wasNoShow = r.status === "no_show", block2 = blockOn(r.boat, r.day), taken = rentalClash(r.boat, r.day, r.slot, r.id);
+                var no = slotOver(r.day, r.slot) ? "This rental's time is over, so it can't come back." :
+                    block2 ? boat.name + " is out of service " + thatTime(r.slot) + " (" + block2.reason + "), so this rental can't come back on it." :
+                    taken ? boat.name + " has been rented to " + taken.first + " " + taken.last + " since, so this rental can't come back on it." : "";
+                if (no) {
+                    var others = slotOver(r.day, r.slot) ? [] : freeBoats(r.day, r.slot, r.id);
+                    showRental(r, null, no + (others.length ? " " + plural(others.length, "other boat is", "other boats are") + " free then: make a new rental on one of them." : ""));
+                    return;
+                }
+                r.status = "confirmed";
+                delete r.endedOn;
+                delete r.endedAt;
+                delete r.before;
+                delete r.reason;
+                delete r.late;
+                finish(wasNoShow ? "No-show undone: " + name + " is booked again on " + boat.name + ", and there's no charge." : "Rental restored: " + name + ", " + boat.name + ".");
+            }
+            else if (what === "change" || what === "send" || what === "return" || what === "move" || what === "cancel" || what === "no-show") showRental(r, what);
+            else if (what === "details") showRental(r);
+            else if (what === "move-go") {
+                var to = boatById($("#move-to").value);
+                if (!freeFor(to.id, r.day, r.slot, r.id)) { showRental(r, "move"); return; }
+                r.boat = to.id;
+                finish(name + " moved from " + boat.name + " to " + to.name + ".");
+            }
+            else if (what === "cancel-go" || what === "weather-go") {
+                // A booked rental cancelled after the free cancellation time is charged, unless it's for weather
+                var late = r.status === "confirmed" && cancelDeadline(r).past;
+                r.before = r.status;
+                r.status = "cancelled";
+                r.reason = what === "weather-go" ? "weather" : "renter";
+                r.late = late;
+                r.endedOn = TODAY;
+                r.endedAt = nowTime();
+                finish((r.before === "held" ? "Hold released: " : r.reason === "weather" ? "Cancelled for weather, no charge: " : late ? "Cancelled late: " : "Cancelled, no charge: ") +
+                    name + ", " + boat.name + "." + (r.reason === "renter" && late ? " The charge is " + money(priceWithTax(r.slot)) + " to the saved card." : ""));
+            }
+            else if (what === "no-show-go") {
+                r.status = "no_show";
+                r.endedOn = TODAY;
+                r.endedAt = nowTime();
+                finish(name + " marked as a no-show. " + boat.name + " is free again " + thatTime(r.slot) + ". The " + money(priceWithTax(r.slot)) +
+                    " charge goes through at the end of the day.");
+            }
+        } else if (current.kind === "boat") {
+            var id = current.id, bname = boatById(id).name;
+            if (what === "fixed") {
+                var pid = el.getAttribute("data-problem"), list = state.problems[id] || [];
+                var p = list.filter(function (x) { return x.id === pid; })[0];
+                state.problems[id] = list.filter(function (x) { return x.id !== pid; });
+                if (!state.problems[id].length) delete state.problems[id];
+                renderAll();
+                openBoat(id, opener);
+                toast(bname + ": problem marked fixed" + (p ? " (" + p.what + ")" : "") + ".");
+            }
+            else if (what === "unplan") {
+                var kid = el.getAttribute("data-block");
+                state.blocks = state.blocks.filter(function (k) { return k.id !== kid; });
+                renderAll();
+                openBoat(id, opener);
+                toast(bname + ": the planned out-of-service days are cancelled.");
+            }
+            else if (what === "back-in-service") {
+                // Only the block that covers today ends. Planned ones stay.
+                var k = blockOn(id, TODAY);
+                if (k && k.from < TODAY) k.to = TODAY; // keeps the days it was out of service on record
+                else if (k) state.blocks = state.blocks.filter(function (x) { return x !== k; });
+                finish(bname + " is back in service and can be rented.");
+            }
+        }
+    }
+
+    // ---- Messages, views, clicks ----------------------------------------------------------------
+    var toastTimer = null;
+    function toast(message) {
+        var el = $("#toast");
+        el.textContent = message;
+        el.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { el.classList.remove("show"); }, 4500);
+    }
+    function showView(view) {
+        state.view = view === "dock" ? "dock" : "chart";
+        $$(".views button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-view") === state.view)); });
+        $("#view-chart").hidden = state.view !== "chart";
+        $("#view-dock").hidden = state.view !== "dock";
+    }
+    document.addEventListener("click", function (e) {
+        var t = e.target.closest("button");
+        if (!t) return;
+        var d = t.dataset;
+        if (t.parentElement && t.parentElement.classList.contains("views")) { showView(d.view); return; }
+        if (t.id === "clock-plus") {
+            clockNow = Math.min(clockNow + 15, 23 * 60 + 45);
+            renderAll();
+            var late = overdueNow();
+            toast("Sample time: " + nowTime() + "." + (late.length ? " " + plural(late.length, "boat is", "boats are") + " overdue." : ""));
+            return;
+        }
+        if (d["do"]) { dialogAction(d["do"], t); return; }
+        if (d.pick) {
+            var form = t.closest("form");
+            form.elements.boat.value = d.pick;
+            $(".err", form).hidden = true;
+            form.elements.boat.focus();
+            return;
+        }
+        if (d.close !== undefined) { closeDialog(); return; }
+        if (d.rental) { openRental(d.rental, t); return; }
+        if (d["new"]) { openNew(d["new"], d.day, d.slot, t); return; }
+        if (d.boatOpen) { openBoat(d.boatOpen, t); return; }
+        if (d.send) { openRental(d.send, t, "send"); return; }
+        if (d.back) { openRental(d.back, t, "return"); return; }
+        if (d.noshow) { openRental(d.noshow, t, "no-show"); return; }
+        if (d.ready) {
+            var boat = boatById(d.ready), next = nextRental(d.ready);
+            delete state.prep[d.ready];
+            renderAll();
+            toast(boat.name + " is ready" + (next ? " for " + next.first + " " + next.last + " at " + timeOf(SLOTS[next.slot].from) : "") + ".");
+            var to = state.view === "dock" ? $('.ccard[data-boat="' + d.ready + '"] .big') || $("#h-dock") :
+                (next && $('#going [data-send="' + next.id + '"]')) || $("#h-chart");
+            to.focus();
+            return;
+        }
+        if (t.id === "prev") { state.start = addDays(state.start, -7); renderChart(); return; }
+        if (t.id === "next") { state.start = addDays(state.start, 7); renderChart(); return; }
+        if (t.id === "go-today") { state.start = TODAY; renderChart(); return; }
+        if (t.id === "new-rental") {
+            var slot = clock() < SLOTS.am.to ? "am" : "pm", day = slot === "pm" && clock() >= SLOTS.pm.to ? addDays(TODAY, 1) : TODAY;
+            if (day !== TODAY) slot = "am";
+            var free = freeBoats(day, slot)[0] || BOATS[0];
+            openNew(free.id, day, slot, t);
+        }
+    });
+    window.addEventListener("message", function (e) {
+        if (e.data && typeof e.data.mockTab === "string") showView(e.data.mockTab);
+    });
+
+    renderAll();
+    showView(window.MOCK_START === "dock" ? "dock" : "chart");
+
+    var api = {
+        state: state, TODAY: TODAY, BOATS: BOATS, SLOTS: SLOTS, addDays: addDays, renderAll: renderAll, showView: showView,
+        setClock: function (m) { clockNow = m; renderAll(); }, clock: clock, stampIn: stampIn, boatState: boatState, freeBoats: freeBoats,
+        halvesHeld: halvesHeld, isOverdue: isOverdue, cantSend: cantSend, openNew: openNew, openRental: openRental, openBoat: openBoat
+    };
+    window.MOCK_API = api;
+    if (typeof window.MOCK_TEST === "function") window.MOCK_TEST(api);
+})();
+</script>
+</body>
+</html>
