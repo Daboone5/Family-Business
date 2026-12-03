@@ -1,18 +1,19 @@
 /* =========================
    HERO SECTION
    Main full-screen landing section.
+   Its photos take turns behind the text, as a carousel (js/hero-photos.js).
    ========================= */
 
    .hero {
 
+    /* The photos and their tint sit inside the hero, behind its text */
+    position: relative;
+    isolation: isolate;
+
     min-height: 100vh;
 
-    background:
-        linear-gradient(rgba(8,18,35,.55), rgba(8,18,35,.55)),
-        url("../images/waterfront.jpg");
-
-    background-size: cover;
-    background-position: center;
+    /* Shows while the first photo loads */
+    background: var(--color-primary);
 
     display: flex;
     align-items: flex-end;
@@ -22,6 +23,151 @@
 
     color: white;
 
+}
+
+/* The photos are stacked behind the text. The current one fades in over the
+   previous one, which stays in full view underneath until it has. */
+.hero-photos {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+
+    overflow: hidden;
+}
+
+.hero-photo {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+
+    background-size: cover;
+    background-position: center;
+
+    opacity: 0;
+    transition: opacity 1.5s ease;      /* the same as FADE in js/hero-photos.js */
+}
+
+/* The first photo loads with the page; the script loads the others */
+.hero-photo:first-child {
+    background-image: url("../images/waterfront.jpg");
+}
+
+.hero-photo.was-current {
+    z-index: 1;
+    opacity: 1;
+    transition: none;
+}
+
+.hero-photo.is-current {
+    z-index: 2;
+    opacity: 1;
+}
+
+/* The same dark tint as before, over every photo, so the text stays readable */
+.hero-photos::after {
+    content: "";
+
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+
+    background: rgba(8,18,35,.55);
+}
+
+/* Visitors who ask for less motion see a chosen photo straight away */
+@media (prefers-reduced-motion: reduce) {
+    .hero-photo {
+        transition: none;
+    }
+}
+
+/* Carousel controls: a small clear glass pill at the bottom right of the hero,
+   in line with the text's margin, with back, pause/play and forward buttons.
+   It stays the same size however many photos there are. */
+.hero-photo-controls {
+    position: absolute;
+    right: 4%;
+    bottom: 24px;
+
+    display: flex;
+    align-items: center;
+    gap: 2px;
+
+    padding: 4px;
+
+    background: var(--glass-tint);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    border: 1px solid var(--glass-edge);
+    border-radius: 999px;
+}
+
+.hero-photo-controls[hidden] {
+    display: none;
+}
+
+/* Buttons are 32px circles, so they're easy to tap */
+.hero-photo-controls button {
+    width: 32px;
+    height: 32px;
+
+    display: grid;
+    place-items: center;
+
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+
+    background: transparent;
+    color: white;
+
+    cursor: pointer;
+}
+
+.hero-photo-controls button:hover {
+    background: rgba(255,255,255,.15);
+}
+
+.hero-photo-controls svg {
+    filter: drop-shadow(0 0 2px rgba(0,0,0,.9));
+}
+
+/* Pause and play are filled shapes; the arrows are lines */
+.hero-photo-pause svg {
+    fill: currentColor;
+}
+
+.hero-photo-previous svg,
+.hero-photo-next svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.hero-photo-pause .icon-play,
+.hero-photo-pause.is-paused .icon-pause {
+    display: none;
+}
+
+.hero-photo-pause.is-paused .icon-play {
+    display: block;
+}
+
+/* Keyboard focus: the same ring as the navigation bar */
+.hero-photo-controls button:focus-visible {
+    outline: 3px solid var(--color-accent);
+    outline-offset: 2px;
+
+    box-shadow: 0 0 0 7px rgba(11,26,41,.9);
+}
+
+/* Browsers that can't blur get a nearly solid pill */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .hero-photo-controls {
+        background: var(--glass-solid);
+    }
 }
 
 .hero-content {

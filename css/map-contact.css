@@ -90,6 +90,9 @@
 
 }
 
+/* The contact card is clear glass, like the Marine Forecast panels and Live
+   Music event cards: the river chart shows through, only blurred, inside a
+   hairline edge, and the white text has the same dark halo. */
 .contact-card {
 
     max-width: 700px;
@@ -98,16 +101,27 @@
 
     padding: 45px;
 
-    background: rgba(255,255,255,.96);
+    background: var(--glass-tint);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    border: 1px solid var(--glass-edge);
+
+    color: white;
+    text-shadow: var(--glass-text-halo);
 
     border-radius: var(--radius-large);
-
-    box-shadow: var(--shadow-card);
 
     transition:
         transform .35s ease,
         box-shadow .35s ease;
 
+}
+
+/* Browsers that can't blur get a nearly solid card, so the text stays readable */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .contact-card {
+        background: var(--glass-solid);
+    }
 }
 
 .contact-card.highlight {
@@ -118,9 +132,10 @@
 
 }
 
+/* Orange, like the Marine Forecast panel titles */
 .contact-card h3 {
 
-    color: var(--color-primary);
+    color: var(--color-accent);
 
     margin-bottom: 20px;
 
@@ -138,6 +153,13 @@
 
 }
 
+/* The orange buttons keep their dark text, without the halo */
+.contact-card .button,
+.contact-card .contact-button {
+    text-shadow: none;
+}
+
+/* After Call Now scrolls here on a computer, the card glows orange for a moment */
 .contact-highlight {
     animation: contactPulse 1.2s ease;
 }
@@ -156,7 +178,7 @@
 
     100% {
         transform: scale(1);
-        box-shadow: 0 5px 20px rgba(0,0,0,.1);
+        box-shadow: 0 0 0 rgba(244,162,97,0);
     }
 }
 
