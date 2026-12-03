@@ -71,8 +71,9 @@ function handleMusicEvents(data) {
 
         card.className = "music-card";
 
+        // The show's name is an h2, under the page's h1 in the navigation bar.
         card.innerHTML = `
-            <h3>${event.title}</h3>
+            <h2>${event.title}</h2>
 
             <p>${formattedDate}</p>
 

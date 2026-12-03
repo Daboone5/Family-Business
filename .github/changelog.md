@@ -79,3 +79,11 @@
 ### Changed
 - The Pontoon Rentals section on the homepage shows the same view of the store and fuel dock at sunset, with the people edited out
 - The photo is about 430 KB instead of 2.5 MB, so the homepage loads faster
+
+## v1.7 – Live Music Without the Extra Heading
+
+### Changed
+- The Live Music page no longer shows "Upcoming Live Music" above the event cards, since the title in the navigation bar already says it; the first show now starts just below the bar
+
+### Accessibility
+- Each show's name is now a second-level heading, directly under the page title, so the page's headings still go in order
