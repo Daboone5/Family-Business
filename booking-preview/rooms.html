@@ -546,7 +546,9 @@ main {
 .cal-hint { margin: 10px 0 0; font-weight: bold; }
 .clear-dates { color: #9A4A0B; text-shadow: none; }
 
-.guests { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 16px 0 12px; }
+.guests { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 16px 0 0; }
+.guests .field { margin-bottom: 0; }
+.guests + .hint { margin: 6px 0 12px; }
 
 /* =========================
    FORMS
@@ -638,6 +640,7 @@ textarea.input { min-height: 92px; resize: vertical; }
 
 .room-buy { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 20px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,.25); }
 .rate strong { font-size: 32px; line-height: 1; }
+.rate-terms { margin-top: 4px; font-size: 15px; }
 .stay-total { margin-top: 4px; font-size: 16px; }
 .left { margin-top: 2px; font-size: 15px; font-weight: bold; }
 
@@ -869,7 +872,7 @@ body.rule-deposit .if-card { display: none !important; }
      Not part of the design. Says this is a mockup and switches the payment
      rule, so the owner can compare the two. -->
 <div class="mock-strip">
-    <span><b>MOCKUP</b> with sample room details, prices, taxes and rules. Nothing here books a room or takes a card.</span>
+    <span><b>MOCKUP</b> with MacRae's room prices and sample room details, taxes and rules. Nothing here books a room or takes a card.</span>
     <span class="mock-switch" role="radiogroup" aria-labelledby="rule-label">
         <span id="rule-label">Payment rule:</span>
         <span class="seg">
@@ -963,25 +966,26 @@ body.rule-deposit .if-card { display: none !important; }
 
                 <div class="guests">
                     <div class="field">
-                        <label for="adults">Adults</label>
+                        <label for="adults">Guests 10 and older</label>
                         <select class="input" id="adults">
                             <option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option>
                         </select>
                     </div>
                     <div class="field">
-                        <label for="children">Children</label>
-                        <select class="input" id="children">
+                        <label for="children">Children under 10</label>
+                        <select class="input" id="children" aria-describedby="h-children">
                             <option selected>0</option><option>1</option><option>2</option><option>3</option><option>4</option>
                         </select>
                     </div>
                 </div>
+                <p class="hint" id="h-children">Children under 10 stay free.</p>
 
                 <p class="form-error" id="search-error" role="alert" hidden></p>
 
                 <button type="submit" class="button wide">Show available rooms</button>
 
                 <p class="note">Check-in from 3 PM. Check-out by 11 AM. <span class="sample-tag">Sample</span></p>
-                <p class="note">Rather book by phone? Call <a href="tel:+13526282602">(352) 628-2602</a>.</p>
+                <p class="note">Rather book by phone? Call <a href="tel:+13526282602">(352) 628-2602</a>, 8 AM to 6 PM.</p>
             </form>
 
             <section class="glass about" aria-labelledby="h-about">
@@ -1168,9 +1172,10 @@ body.rule-deposit .if-card { display: none !important; }
         <h3>Check-in and check-out</h3>
         <p>Check-in is from 3 PM. Check-out is by 11 AM.</p>
         <h3>Rates and taxes</h3>
-        <p>Rates are per room, per night. Florida sales tax and the Citrus County tourist development tax are added.</p>
+        <p>Rates are per room, by the night, the week (7 nights) or the month (30 nights). A Classic Room's rate covers 1 or 2 guests, and the other rooms' up to 4. Each extra guest 10 or older is $15 a night, $90 a week or $270 a month. Children under 10 stay free. Rates may change during special events and holidays.</p>
+        <p>Florida sales tax and the Citrus County tourist development tax are added.</p>
         <h3>House rules</h3>
-        <p>Smoking, pets, quiet hours and guests per room: to be written with you.</p>
+        <p>No pets are allowed, and every room is non-smoking. Quiet hours and the most guests in a room: to be written with you.</p>
         <h3>Questions</h3>
         <p>Call (352) 628-2602 or email macraesofhomosassa@yahoo.com.</p>
     </div>
@@ -1227,13 +1232,26 @@ body.rule-deposit .if-card { display: none !important; }
     ];
     const PHONE_LINK = '<a href="tel:+13526282602">(352) 628-2602</a>';
 
+    // MacRae's rate card (the owner, 2026-12-03: "the pricing should be the same"). A room's price
+    // covers 1 or 2 guests (Standard) or up to 4 (Efficiency); each extra guest 10 or older pays the
+    // extra-person price, and children under 10 stay free. Which room types are Standard and which
+    // are Efficiency is our reading, for the owner to confirm. The card gives the Gator Den a nightly
+    // price only. Rates may change for special events and holidays; taxes are added.
+    const RATES = {
+        standard: { name: "Standard Room", includes: 2, night: 125, week: 750, month: 2250 },
+        efficiency: { name: "Efficiency Room", includes: 4, night: 200, week: 1200, month: 3600 },
+        gatorDen: { name: "Gator Den", includes: 4, night: 200 }
+    };
+    const EXTRA = { night: 15, week: 90, month: 270 };     // each extra guest 10 or older
+    const MONTH_NIGHTS = 30;                               // a month at the monthly rate (to confirm)
+
     // The owner's four room types (2026-12-02): 5 Log Cabin Kitchenettes and 1 Gator Den.
-    // Kitchenette and Classic Room counts are to come. Beds, guest limits, rates and
-    // amenities are samples. Every room type's photos are the owner's (2026-12-02). Their
-    // beds and rooms are read from those photos, for the owner to confirm.
+    // Kitchenette and Classic Room counts are to come. Beds, guest limits and amenities are
+    // samples. Every room type's photos are the owner's (2026-12-02). Their beds and rooms
+    // are read from those photos, for the owner to confirm.
     const ROOMS = [
         {
-            id: "lc", name: "Log Cabin Kitchenette", count: 5, beds: "2 beds", sleeps: 4, rate: 159,
+            id: "lc", name: "Log Cabin Kitchenette", count: 5, beds: "2 beds", sleeps: 4, plan: "efficiency",
             amenities: ["Kitchenette", "Dining table", "Living room with sofa", "Separate bedroom", "Coffee maker", "Free Wi-Fi", "TV"],
             photos: [
                 { img: "lcLiving", alt: "Log Cabin Kitchenette living room with a tropical-print sofa under a large window, a wall-mounted TV, a lamp, log walls and the front door" },
@@ -1243,7 +1261,7 @@ body.rule-deposit .if-card { display: none !important; }
             ]
         },
         {
-            id: "gd", name: "Gator Den", count: 1, beds: "2 wall beds", sleeps: 4, rate: 179,
+            id: "gd", name: "Gator Den", count: 1, beds: "2 wall beds", sleeps: 4, plan: "gatorDen",
             amenities: ["Full kitchen", "Dining table", "Living room with sofa", "Coffee maker", "Free Wi-Fi", "TV"],
             photos: [
                 { img: "gdLiving", alt: "Gator Den living room with a gray sofa, two armchairs and a coffee table on a patterned rug, with the dining table and kitchen behind" },
@@ -1253,7 +1271,7 @@ body.rule-deposit .if-card { display: none !important; }
             ]
         },
         {
-            id: "kt", name: "Kitchenette", count: null, beds: "2 beds", sleeps: 4, rate: 139,
+            id: "kt", name: "Kitchenette", count: null, beds: "2 beds", sleeps: 4, plan: "efficiency",
             amenities: ["Kitchenette", "Dining table", "Living room with sofa", "Separate bedroom", "Coffee maker", "Free Wi-Fi", "TV"],
             photos: [
                 { img: "ktLiving", alt: "Kitchenette living area with a gray sofa, an armchair, a dining table with four chairs, and a kitchen counter with a stovetop, a microwave and a refrigerator" },
@@ -1263,7 +1281,7 @@ body.rule-deposit .if-card { display: none !important; }
             ]
         },
         {
-            id: "cl", name: "Classic Room", count: null, beds: "2 beds", sleeps: 4, rate: 129,
+            id: "cl", name: "Classic Room", count: null, beds: "2 beds", sleeps: 4, plan: "standard",
             amenities: ["Mini-fridge and microwave", "Coffee maker", "Free Wi-Fi", "TV"],
             photos: [
                 { img: "clBeds", alt: "Classic Room with two beds made up in white, a dresser with a TV on a wall arm, a desk and chair, and a framed marsh painting" },
@@ -1330,14 +1348,47 @@ body.rule-deposit .if-card { display: none !important; }
     const money = (cents) => "$" + (cents / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const pct = (rate) => Math.round(rate * 1000) / 10 + "%";
 
+    const dollars = (n) => "$" + n.toLocaleString("en-US");
+
+    // How a stay is charged: months, then weeks, then nights. Part of a week never costs more than
+    // a week, and part of a month never more than a month.
+    function periods(plan, n) {
+        if (!plan.week) return { months: 0, weeks: 0, nights: n };
+        let months = Math.floor(n / MONTH_NIGHTS);
+        const rest = n - months * MONTH_NIGHTS;
+        let weeks = Math.floor(rest / 7), nights = rest % 7;
+        if (nights * plan.night > plan.week) { weeks += 1; nights = 0; }
+        if (weeks * plan.week + nights * plan.night > plan.month) { months += 1; weeks = 0; nights = 0; }
+        return { months, weeks, nights };
+    }
+
     function quote(room) {
+        const plan = RATES[room.plan];
         const nights = nightsBetween(state.checkIn, state.checkOut);
-        const sub = room.rate * 100 * nights;
+        const p = periods(plan, nights);
+        const extra = Math.max(0, state.adults - plan.includes);
+        const lines = [];
+        if (p.months) lines.push({ label: p.months === 1 ? "Monthly rate" : p.months + " months × " + dollars(plan.month), cents: p.months * plan.month * 100 });
+        if (p.weeks) lines.push({ label: p.weeks === 1 ? "Weekly rate" : p.weeks + " weeks × " + dollars(plan.week), cents: p.weeks * plan.week * 100 });
+        if (p.nights) lines.push({ label: plural(p.nights, "night") + " × " + dollars(plan.night), cents: p.nights * plan.night * 100 });
+        if (extra) {
+            const each = p.months * EXTRA.month + p.weeks * EXTRA.week + p.nights * EXTRA.night;
+            lines.push({ label: plural(extra, "extra guest") + " 10 or older", cents: extra * each * 100 });
+        }
+        const sub = lines.reduce((sum, l) => sum + l.cents, 0);
         const taxes = TAXES.map((t) => ({ name: t.name, rate: t.rate, amount: Math.round(sub * t.rate) }));
         const total = sub + taxes.reduce((sum, t) => sum + t.amount, 0);
-        const night = room.rate * 100;
+        // One night, for the deposit and the no-show charge: the nightly price, with any extra guests
+        const night = (plan.night + extra * EXTRA.night) * 100;
         const oneNight = night + TAXES.reduce((sum, t) => sum + Math.round(night * t.rate), 0);
-        return { nights, sub, taxes, total, oneNight, balance: total - oneNight };
+        const rateName = p.months ? "monthly rate" : p.weeks ? "weekly rate" : "";
+        return { nights, sub, taxes, total, oneNight, balance: total - oneNight, lines, extra, plan, rateName };
+    }
+
+    // "For 1 or 2 guests. $750 a week, $2,250 a month."
+    function rateTerms(plan) {
+        return (plan.includes === 2 ? "For 1 or 2 guests." : "For up to " + plan.includes + " guests.") +
+            (plan.week ? " " + dollars(plan.week) + " a week, " + dollars(plan.month) + " a month." : "");
     }
 
     /* =========================
@@ -1365,10 +1416,9 @@ body.rule-deposit .if-card { display: none !important; }
     const wideQuery = window.matchMedia("(min-width: 961px)");     // wide enough for the summary beside the form
     const isWide = () => wideQuery.matches;
 
+    // "3 guests (1 under 10)"
     function guestsText() {
-        let text = plural(state.adults, "adult");
-        if (state.children) text += ", " + plural(state.children, "child", "children");
-        return text;
+        return plural(state.adults + state.children, "guest") + (state.children ? " (" + state.children + " under 10)" : "");
     }
 
     // Free cancellation ends at 3 PM Eastern time, CANCEL_DAYS days before check-in
@@ -1767,8 +1817,10 @@ body.rule-deposit .if-card { display: none !important; }
                 '<p class="room-facts">' + esc(r.beds) + " · Sleeps " + r.sleeps + ' <span class="sample-tag">Sample</span></p>' +
                 '<ul class="amenities" aria-label="In the room">' + r.amenities.map((a) => "<li>" + esc(a) + "</li>").join("") + "</ul>" +
                 '<div class="room-buy">' +
-                    '<div><p class="rate"><strong>$' + r.rate + "</strong> a night</p>" +
-                    '<p class="stay-total">' + plural(q.nights, "night") + ": " + money(q.sub) + " + tax</p>" +
+                    '<div><p class="rate"><strong>' + dollars(q.plan.night) + "</strong> a night</p>" +
+                    '<p class="rate-terms">' + rateTerms(q.plan) + "</p>" +
+                    '<p class="stay-total">' + plural(q.nights, "night") + ": " + money(q.sub) + " + tax" + (q.rateName ? ", at the " + q.rateName : "") + "</p>" +
+                    (q.extra ? '<p class="stay-total">With ' + plural(q.extra, "extra guest") + " 10 or older</p>" : "") +
                     (left <= 2 ? '<p class="left">Only ' + left + " left for your dates</p>" : "") + "</div>" +
                     '<button type="button" class="button" data-room="' + r.id + '">Choose this room<span class="sr-only">: ' + esc(r.name) + "</span></button>" +
                 "</div>" +
@@ -1794,7 +1846,7 @@ body.rule-deposit .if-card { display: none !important; }
             plural(nights, "night") + " · " + guestsText();
 
         $("#rooms-sub").textContent = open.length
-            ? (open.length === 1 ? "1 type of room is" : open.length + " types of room are") + " free for your dates. Prices are per room, per night, before tax."
+            ? (open.length === 1 ? "1 type of room is" : open.length + " types of room are") + " free for your dates. Prices are per room, before tax. Each extra guest 10 or older is $15 a night; children under 10 stay free."
             : "Sorry, no rooms are free for these dates and guests.";
 
         const list = $("#room-list");
@@ -1843,14 +1895,14 @@ body.rule-deposit .if-card { display: none !important; }
                 "</dl>" +
                 '<p class="sum-edit"><button type="button" class="link-btn" data-go="dates">Change dates</button><button type="button" class="link-btn" data-go="rooms">Change room</button></p>' +
                 '<table class="price-table"><caption class="sr-only">Price</caption><tbody>' +
-                    '<tr><th scope="row">' + plural(q.nights, "night") + " × $" + r.rate + "</th><td>" + money(q.sub) + "</td></tr>" +
+                    q.lines.map((l) => '<tr><th scope="row">' + l.label + "</th><td>" + money(l.cents) + "</td></tr>").join("") +
                     q.taxes.map((t) => '<tr><th scope="row">' + t.name + " (" + pct(t.rate) + ")</th><td>" + money(t.amount) + "</td></tr>").join("") +
                     '<tr class="total"><th scope="row">Total</th><td>' + money(q.total) + "</td></tr>" +
                     '<tr class="if-deposit"><th scope="row">Deposit when you book</th><td>' + money(q.oneNight) + "</td></tr>" +
                     '<tr class="if-deposit"><th scope="row">Due at check-in</th><td>' + money(q.balance) + "</td></tr>" +
                     '<tr class="if-card"><th scope="row">Due at check-in</th><td>' + money(q.total) + "</td></tr>" +
                 "</tbody></table>" +
-                '<p class="sum-note">Sample rates and tax rates.</p>' +
+                '<p class="sum-note">Room rates from MacRae\'s rate card. Sample tax rates.</p>' +
             "</div>" +
         "</details>";
     }

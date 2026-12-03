@@ -6,7 +6,9 @@
 <title>MacRae's bait house: pontoon mockup</title>
 <!-- Clickable mockup of the bait house side of pontoon rentals: the boat chart and the dock board.
      Sample boats, times, prices and rentals; nothing is saved. It runs on a sample clock that starts
-     at 12:20 PM, so there's always something on the water. build.ps1 puts the logo in. -->
+     at 12:20 PM, so there's always something on the water. build.ps1 puts the logo in.
+     v1.2 (2026-12-03): a booking takes one of the free boats and the dock picks the boat at Send
+     out ("a boat number will be assigned at the dock", the owner). The chart counts free boats. -->
 <style>
     :root {
         --navy: #17324D;
@@ -29,7 +31,6 @@
         --s-water: #24496B;
         --s-prep: #B57600;
         --radius: 12px;
-        --name-w: 170px;
         --half: 72px;
         --row: 46px;
         color-scheme: light;
@@ -80,17 +81,29 @@
     .stats li.alarm { border-color: var(--c-late); background: #FCEDEB; color: #7E2219; }
     .stats li.alarm b { color: #7E2219; }
 
-    /* Boat chart: each day is a morning half and an afternoon half */
+    /* Boats now: each boat's state today, above the chart */
+    .boats { margin-bottom: 14px; padding: 12px 16px 14px; }
+    .boats h2 { margin-bottom: 8px; font-size: 16px; }
+    .boats ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+    .boat-btn { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; text-align: left; }
+    .boat-btn:hover { border-color: #9FB0C0; background: #F7F9FB; }
+    .boat-btn:hover .rn { text-decoration: underline; }
+    .rtext { display: grid; min-width: 0; line-height: 1.25; }
+    .rn { font-size: 14px; font-weight: 700; }
+    .rs { color: var(--muted); font-size: 12px; }
+
+    /* Boat chart: each day is a morning half and an afternoon half, with a line for each boat in the
+       fleet. A line isn't a particular boat: a rental has no boat until it goes out. */
     .chart-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 16px; }
     .chart-bar h2 { font-size: 18px; }
     .chart-nav { display: flex; gap: 6px; }
     .range { color: var(--muted); font-size: 14px; }
     .chart-bar .push { margin-left: auto; }
-    .chart { overflow-x: auto; border-top: 1px solid var(--line); }
+    /* Positioned, so the hidden labels in the free row scroll with the chart instead of widening the page */
+    .chart { position: relative; overflow-x: auto; border-top: 1px solid var(--line); }
     .grid { width: max-content; min-width: 100%; }
     /* Each half day is at least --half wide, and the halves share any spare width on a wide screen */
-    .head { display: grid; grid-template-columns: var(--name-w) repeat(var(--halves), minmax(var(--half), 1fr)); }
-    .corner { position: sticky; left: 0; z-index: 4; grid-row: span 2; display: flex; align-items: flex-end; padding: 8px 12px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: #fff; color: var(--muted); font-size: 12px; font-weight: 700; }
+    .head, .lane, .free-row { display: grid; grid-template-columns: repeat(var(--halves), minmax(var(--half), 1fr)); }
     .dh { grid-column: span 2; display: flex; align-items: center; justify-content: center; gap: 6px; height: 40px; border-right: 1px solid var(--line); color: var(--muted); font-size: 12px; line-height: 1.15; }
     .dh .dn { color: var(--ink); font-size: 17px; font-weight: 700; }
     .dh .mo { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; white-space: nowrap; }
@@ -100,19 +113,15 @@
     .hh.is-today { box-shadow: inset 0 -3px 0 var(--accent); }
     .hh.am, .cell.am { border-right: 1px dashed var(--line); }
     .hh.pm, .cell.pm { border-right: 1px solid var(--line); }
-    .row { display: grid; grid-template-columns: var(--name-w) minmax(calc(var(--halves) * var(--half)), 1fr); }
-    .rname { position: sticky; left: 0; z-index: 3; display: flex; align-items: center; gap: 8px; height: var(--row); padding: 0 10px 0 12px; border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line-soft); background: #fff; font-size: 14px; font-weight: 600; text-align: left; }
-    .rname:hover .rn { text-decoration: underline; }
-    .rtext { display: grid; min-width: 0; line-height: 1.2; }
-    .rn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .rs { overflow: hidden; color: var(--muted); font-size: 11px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
     .flag { display: inline-grid; place-items: center; width: 18px; height: 18px; margin-left: auto; border-radius: 50%; background: var(--c-late); color: #fff; font-size: 12px; font-weight: 800; flex: none; }
-    .lane { position: relative; display: grid; grid-template-columns: repeat(var(--halves), minmax(var(--half), 1fr)); }
+    .lane { position: relative; }
     .cell { height: var(--row); padding: 0; border-top: 0; border-left: 0; border-bottom: 1px solid var(--line-soft); border-radius: 0; background: transparent; }
     .cell.is-weekend { background: var(--weekend); }
     .cell.is-today { background: var(--today); }
     .cell.past { background: var(--past); }
+    /* A free space: one more rental fits there */
     .cell.free { position: relative; }
+    .cell.free::before { content: ""; position: absolute; top: 7px; right: 4px; bottom: 7px; left: 4px; border: 1px dashed #A9BACB; border-radius: 6px; }
     .cell.free:hover, .cell.free:focus-visible { background: #E3EEF8; }
     .cell.free:hover::after { content: "+"; position: absolute; inset: 0; display: grid; place-items: center; color: var(--navy); font-size: 20px; font-weight: 700; }
     .bk { position: absolute; top: 6px; bottom: 6px; left: calc(var(--l) * 100% / var(--halves) + 3px); width: calc(var(--w) * 100% / var(--halves) - 6px); z-index: 2; display: flex; align-items: center; gap: 5px; padding: 0 8px; border: 0; border-radius: 7px; box-shadow: 0 1px 2px rgba(0, 0, 0, .18); color: #fff; font-size: 13px; font-weight: 600; text-align: left; white-space: nowrap; overflow: hidden; }
@@ -134,6 +143,18 @@
     /* A half day out of service has room for "Out of service" on two lines */
     .bk.oos.half .bk-name { font-size: 11px; line-height: 1.1; white-space: normal; }
     .bk-n { font-size: 12px; font-weight: 500; opacity: .85; }
+    /* The status word and, once it's gone out, the boat: "Out P2" */
+    .bk-top { display: inline-flex; flex: none; align-items: center; gap: 4px; }
+    .bk-boat { font-size: 11px; font-weight: 800; letter-spacing: .02em; }
+    /* The bottom row: how many boats are still free in each half day */
+    .free-row { border-top: 1px solid var(--line); }
+    .fc { display: grid; place-items: center; height: 30px; border-right: 1px solid var(--line); color: var(--muted); font-size: 12px; font-weight: 700; white-space: nowrap; }
+    .fc.am { border-right-style: dashed; }
+    .fc.is-weekend { background: var(--weekend); }
+    .fc.is-today { background: var(--today); }
+    .fc.past { background: var(--past); }
+    .fc.some { color: #165C37; }
+    .fc.none { color: #8E2A20; }
     /* "Hold", "Out", "Back" and "Late" on the bar, so the status doesn't rest on colour alone */
     .bk-st { flex: none; padding: 1px 4px; border-radius: 4px; background: #fff; font-size: 10px; font-weight: 800; letter-spacing: .04em; line-height: 1.2; text-transform: uppercase; }
     .bk-st.held { color: #7A3E0E; }
@@ -244,6 +265,9 @@
     fieldset.src { margin: 0; padding: 8px 12px 12px; border: 1px solid var(--line); border-radius: 10px; }
     fieldset.src legend { padding: 0 4px; font-size: 14px; font-weight: 600; }
     .choice { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 0; font-weight: 500; }
+    .choice.off { color: var(--muted); }
+    .free-note { color: var(--ink); font-size: 14px; font-weight: 700; }
+    .free-note:empty { display: none; }
     .err { padding: 10px 12px; border: 1px solid #EBB9B2; border-radius: 8px; background: #FCEDEB; color: #7E2219; font-size: 14px; }
     .chip { display: inline-flex; align-items: center; min-height: 40px; margin: 6px 6px 0 0; padding: 4px 14px; border: 1px solid var(--navy); border-radius: 999px; background: #fff; color: var(--navy); font-weight: 600; }
     .oos-box { display: grid; gap: 8px; padding: 12px 14px; border-radius: 10px; background: #FCF1EF; }
@@ -257,15 +281,18 @@
         .today-lists { grid-template-columns: 1fr; }
     }
     @media (max-width: 600px) {
-        :root { --name-w: 112px; --half: 56px; --row: 44px; }
+        :root { --half: 56px; --row: 44px; }
         .top { padding: 8px 12px; }
         .brand img { height: 28px; }
         .who { display: none; }
         .clock { margin-left: 0; }
         .clock button { min-height: 44px; }
         main { padding: 12px; }
-        .rname { font-size: 13px; padding: 0 6px 0 8px; gap: 6px; }
+        .boats ul { grid-template-columns: 1fr 1fr; }
+        .boat-btn { gap: 8px; padding: 6px 8px; }
         .bk { padding: 0 5px; font-size: 12px; }
+        /* A half bar is too narrow for both: the boat number shows, and the bar's colour gives the state */
+        .bk.half.has-boat .bk-st { display: none; }
         .src-ico { display: none; }
         .f2 { grid-template-columns: 1fr; }
         .facts > div { grid-template-columns: 1fr; gap: 0; }
@@ -302,6 +329,11 @@
             <ul class="stats" id="stats" aria-label="Today at a glance"></ul>
         </div>
 
+        <section class="panel boats" aria-labelledby="h-boats">
+            <h2 id="h-boats">Boats now</h2>
+            <ul id="boats"></ul>
+        </section>
+
         <section class="panel">
             <div class="chart-bar">
                 <h2 id="h-chart" tabindex="-1">Boat chart</h2>
@@ -322,17 +354,10 @@
                 <li><span class="sw" style="background: var(--c-late)"><span class="bk-st late">Late</span></span>Overdue</li>
                 <li><span class="sw" style="background: var(--c-back)"><span class="bk-st back">Back</span></span>Back at the dock</li>
                 <li><span class="sw" style="background: repeating-linear-gradient(135deg, #F4A261 0 6px, #F7B888 6px 12px)"><span class="bk-st held">Hold</span></span>Waiting for the renter's card</li>
-                <li><span class="sw" style="background: repeating-linear-gradient(135deg, #A23A2E 0 4px, #B65145 4px 8px)"></span>Out of service</li>
+                <li><span class="sw" style="background: repeating-linear-gradient(135deg, #A23A2E 0 4px, #B65145 4px 8px)"></span>A boat out of service</li>
+                <li><span class="sw" style="border: 1px dashed #A9BACB; background: #fff"></span>Free</li>
             </ul>
-            <ul class="legend" aria-label="Boats today, beside their names">
-                <li class="lg-head" aria-hidden="true">Boats today:</li>
-                <li><span class="dot"></span>Ready</li>
-                <li><span class="dot prep"></span>Needs fuel and cleaning</li>
-                <li><span class="dot water"></span>On the water</li>
-                <li><span class="dot overdue"></span>Overdue</li>
-                <li><span class="dot oos"></span>Out of service</li>
-            </ul>
-            <p class="note chart-hint">Each day has a morning (AM) and an afternoon (PM). A full day fills both. Click an empty half to rent that boat, or use New rental. Click a rental for its details, or a boat's name to take it out of service. <span class="tag">Sample times</span></p>
+            <p class="note chart-hint">Each day has a morning (AM) and an afternoon (PM); a full day fills both. A booking takes one of the free spaces, and the boat is picked at the dock when it goes out. The bar then shows it: P2 is Pontoon 2. The bottom row counts the boats still free. Click a free space or New rental to book, a rental for its details, or a boat under Boats now to take it out of service. <span class="tag">Sample times</span></p>
         </section>
 
         <div class="today-lists">
@@ -421,9 +446,11 @@
     // the card is saved without charging it; fuel is charged by the gallon when the boat is filled up
     // after it's back, and added to the rental. Still samples: the boat names, the 6-person limit (the
     // owner believes it's 6), the clock times, prices, tax, fuel price and every rental.
+    // A booking just takes one of the free boats; the boat is picked at the dock when it goes out
+    // (the owner: "a boat number will be assigned at the dock").
     var BOATS = [
-        { id: "p1", name: "Pontoon 1" }, { id: "p2", name: "Pontoon 2" }, { id: "p3", name: "Pontoon 3" },
-        { id: "p4", name: "Pontoon 4" }, { id: "p5", name: "Pontoon 5" }
+        { id: "p1", name: "Pontoon 1", short: "P1" }, { id: "p2", name: "Pontoon 2", short: "P2" }, { id: "p3", name: "Pontoon 3", short: "P3" },
+        { id: "p4", name: "Pontoon 4", short: "P4" }, { id: "p5", name: "Pontoon 5", short: "P5" }
     ];
     var BOAT_INFO = "Pontoon, up to 6 people";
     var CAPACITY = 6;
@@ -454,7 +481,7 @@
         no_show: { label: "No-show", cls: "gone" },
         expired: { label: "Hold ran out", cls: "gone" }
     };
-    var KEEPS = ["held", "confirmed", "out", "returned"]; // these hold the boat for their time
+    var KEEPS = ["held", "confirmed", "out", "returned"]; // these hold a boat for their time
     var SOURCE = { web: "Website", phone: "Phone call", walk_in: "Walk-in", ledger: "Paper ledger" };
     var SOURCE_ICON = {
         web: '<svg class="src-ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><path d="M1.8 8h12.4M8 1.8c2.2 2.4 2.2 10 0 12.4M8 1.8c-2.2 2.4-2.2 10 0 12.4"/></svg>',
@@ -486,35 +513,35 @@
         start: TODAY,
         days: 7,
         rentals: [
-            // Today, at 12:20 PM on the sample clock
+            // Today, at 12:20 PM on the sample clock. Rentals that have gone out have a boat; the rest don't yet.
             sample("p1", 0, "am", "returned", "web", "Jesse", "Moore", 5, { phone: "(352) 555-0101", email: "jesse@example.com", outAt: 482, backAt: 710, fuel: 6 }),
-            sample("p1", 0, "pm", "confirmed", "phone", "Lee", "Chen", 4, { phone: "(813) 555-0122", notes: "First time driving a pontoon" }),
+            sample(null, 0, "pm", "confirmed", "phone", "Lee", "Chen", 4, { phone: "(813) 555-0122", notes: "First time driving a pontoon" }),
             sample("p2", 0, "full", "out", "web", "Dana", "Brooks", 6, { phone: "(727) 555-0133", email: "dana@example.com", outAt: 485 }),
             sample("p3", 0, "am", "out", "walk_in", "Sam", "Ortiz", 6, { phone: "(352) 555-0148", outAt: 490 }),
-            sample("p3", 0, "pm", "confirmed", "web", "Kelly", "Fox", 3, { phone: "(904) 555-0159", email: "kelly@example.com" }),
-            sample("p4", 0, "am", "no_show", "phone", "Taylor", "Reed", 2, { phone: "(352) 555-0160", endedOn: TODAY, endedAt: "8:45 AM" }),
+            sample(null, 0, "pm", "confirmed", "web", "Kelly", "Fox", 3, { phone: "(904) 555-0159", email: "kelly@example.com" }),
+            sample(null, 0, "am", "no_show", "phone", "Taylor", "Reed", 2, { phone: "(352) 555-0160", endedOn: TODAY, endedAt: "8:45 AM" }),
             // A phone caller's hold for tomorrow whose time ran out 45 minutes ago, so the bait house can call them back
-            sample("p2", 1, "pm", "held", "phone", "Jamie", "Lane", 4, { phone: "(352) 555-0182", holdEnds: stampIn(-45) }),
+            sample(null, 1, "pm", "held", "phone", "Jamie", "Lane", 4, { phone: "(352) 555-0182", holdEnds: stampIn(-45) }),
             // Coming days
-            sample("p1", 1, "full", "confirmed", "web", "Avery", "Hill", 6, { phone: "(386) 555-0114", email: "avery@example.com" }),
-            sample("p2", 1, "am", "confirmed", "phone", "Jordan", "Price", 5, { phone: "(352) 555-0125" }),
-            sample("p3", 1, "am", "held", "phone", "Casey", "Bell", 3, { phone: "(813) 555-0136", holdEnds: stampIn(90) }),
-            sample("p4", 1, "full", "confirmed", "ledger", "Pat", "Gray", 6, { phone: "(352) 555-0147" }),
-            sample("p4", 2, "pm", "confirmed", "phone", "Robin", "Diaz", 2, { phone: "(386) 555-0171" }),
-            sample("p5", 1, "pm", "confirmed", "web", "Riley", "Stone", 4, { phone: "(407) 555-0158", email: "riley@example.com" }),
-            sample("p1", 2, "am", "confirmed", "web", "Morgan", "Hart", 2, { phone: "(239) 555-0169", email: "morgan@example.com" }),
-            sample("p2", 2, "full", "confirmed", "phone", "Drew", "Hall", 6, { phone: "(352) 555-0170", notes: "Bringing a tube to pull" }),
-            sample("p3", 2, "pm", "confirmed", "ledger", "Ana", "Cruz", 5, { phone: "(352) 555-0181" }),
-            sample("p5", 2, "am", "held", "phone", "Max", "Lowe", 3, { phone: "(727) 555-0192", holdEnds: stampIn(240) }),
-            sample("p1", 3, "full", "confirmed", "web", "Kai", "Young", 6, { phone: "(850) 555-0103", email: "kai@example.com" }),
-            sample("p2", 3, "full", "confirmed", "web", "Lou", "Grant", 5, { phone: "(561) 555-0115", email: "lou@example.com" }),
-            sample("p3", 3, "am", "confirmed", "phone", "Bo", "Kim", 4, { phone: "(352) 555-0126" }),
-            sample("p4", 3, "pm", "confirmed", "web", "Sky", "Porter", 3, { phone: "(904) 555-0137", email: "sky@example.com" }),
-            sample("p5", 4, "full", "confirmed", "ledger", "Ari", "Shaw", 6, { phone: "(352) 555-0149" }),
-            sample("p2", 5, "am", "confirmed", "web", "Mo", "Patel", 2, { phone: "(407) 555-0150", email: "mo@example.com" }),
-            sample("p4", 6, "full", "confirmed", "phone", "Jo", "Rivers", 5, { phone: "(813) 555-0161" }),
+            sample(null, 1, "full", "confirmed", "web", "Avery", "Hill", 6, { phone: "(386) 555-0114", email: "avery@example.com" }),
+            sample(null, 1, "am", "confirmed", "phone", "Jordan", "Price", 5, { phone: "(352) 555-0125" }),
+            sample(null, 1, "am", "held", "phone", "Casey", "Bell", 3, { phone: "(813) 555-0136", holdEnds: stampIn(90) }),
+            sample(null, 1, "full", "confirmed", "ledger", "Pat", "Gray", 6, { phone: "(352) 555-0147" }),
+            sample(null, 2, "pm", "confirmed", "phone", "Robin", "Diaz", 2, { phone: "(386) 555-0171" }),
+            sample(null, 1, "pm", "confirmed", "web", "Riley", "Stone", 4, { phone: "(407) 555-0158", email: "riley@example.com" }),
+            sample(null, 2, "am", "confirmed", "web", "Morgan", "Hart", 2, { phone: "(239) 555-0169", email: "morgan@example.com" }),
+            sample(null, 2, "full", "confirmed", "phone", "Drew", "Hall", 6, { phone: "(352) 555-0170", notes: "Bringing a tube to pull" }),
+            sample(null, 2, "pm", "confirmed", "ledger", "Ana", "Cruz", 5, { phone: "(352) 555-0181" }),
+            sample(null, 2, "am", "held", "phone", "Max", "Lowe", 3, { phone: "(727) 555-0192", holdEnds: stampIn(240) }),
+            sample(null, 3, "full", "confirmed", "web", "Kai", "Young", 6, { phone: "(850) 555-0103", email: "kai@example.com" }),
+            sample(null, 3, "full", "confirmed", "web", "Lou", "Grant", 5, { phone: "(561) 555-0115", email: "lou@example.com" }),
+            sample(null, 3, "am", "confirmed", "phone", "Bo", "Kim", 4, { phone: "(352) 555-0126" }),
+            sample(null, 3, "pm", "confirmed", "web", "Sky", "Porter", 3, { phone: "(904) 555-0137", email: "sky@example.com" }),
+            sample(null, 4, "full", "confirmed", "ledger", "Ari", "Shaw", 6, { phone: "(352) 555-0149" }),
+            sample(null, 5, "am", "confirmed", "web", "Mo", "Patel", 2, { phone: "(407) 555-0150", email: "mo@example.com" }),
+            sample(null, 6, "full", "confirmed", "phone", "Jo", "Rivers", 5, { phone: "(813) 555-0161" }),
             // Cancelled this morning by the renter
-            sample("p4", 2, "am", "cancelled", "phone", "Alex", "Kim", 4, { phone: "(352) 555-0172", before: "confirmed", reason: "renter", endedOn: TODAY, endedAt: "9:15 AM" })
+            sample(null, 2, "am", "cancelled", "phone", "Alex", "Kim", 4, { phone: "(352) 555-0172", before: "confirmed", reason: "renter", endedOn: TODAY, endedAt: "9:15 AM" })
         ],
         blocks: [{ id: "k1", boat: "p5", from: TODAY, to: addDays(TODAY, 1), reason: "Engine service" }],
         prep: { p1: true },   // boats back today that still need fuel and cleaning
@@ -523,6 +550,10 @@
     function rentalById(id) { return state.rentals.filter(function (r) { return r.id === id; })[0]; }
 
     // ---- Rental rules (the same rules the database will keep) ----------------------------------
+    // A rental has no boat until it goes out: the dock picks one then. So the rule is a count. On
+    // each day, the rentals without a boat must fit on the boats in service that aren't already out
+    // or back with another rental: a morning and an afternoon can share a boat, and a full day needs
+    // one boat for both halves.
     // The halves of its day a rental holds. A full-day boat that's back before the afternoon starts
     // gives the afternoon back, as an early check-out gives back a room's nights.
     function halvesHeld(r) {
@@ -530,18 +561,33 @@
         if (r.status === "returned" && r.slot === "full" && r.backAt != null && r.backAt <= SLOTS.pm.from) return ["am"];
         return SLOTS[r.slot].halves;
     }
-    function shares(a, b) { return a.some(function (h) { return b.indexOf(h) >= 0; }); }
-    function rentalClash(boat, day, slot, ignoreId) {
-        return state.rentals.filter(function (r) {
-            return r.id !== ignoreId && r.boat === boat && r.day === day && shares(halvesHeld(r), SLOTS[slot].halves);
-        })[0];
-    }
     var END_OF_TIME = "9999-12-31";
     function daysOverlap(aFrom, aTo, bFrom, bTo) { return aFrom < (bTo || END_OF_TIME) && bFrom < (aTo || END_OF_TIME); }
     function blockOn(boat, day) { return state.blocks.filter(function (k) { return k.boat === boat && daysOverlap(k.from, k.to, day, addDays(day, 1)); })[0]; }
     function blockClash(boat, from, to) { return state.blocks.filter(function (k) { return k.boat === boat && daysOverlap(k.from, k.to, from, to); })[0]; }
-    function freeFor(boat, day, slot, ignoreId) { return !rentalClash(boat, day, slot, ignoreId) && !blockOn(boat, day); }
-    function freeBoats(day, slot, ignoreId) { return BOATS.filter(function (b) { return freeFor(b.id, day, slot, ignoreId); }); }
+    // The rental that has this boat for that half of the day: one that's out or back on it
+    function takenBy(boat, day, half, ignoreId) {
+        return state.rentals.filter(function (r) {
+            return r.id !== ignoreId && r.boat === boat && r.day === day && halvesHeld(r).indexOf(half) >= 0;
+        })[0];
+    }
+    // The boats a rental without a boat could still have for half a day
+    function pool(day, half) {
+        return BOATS.filter(function (b) { return !blockOn(b.id, day) && !takenBy(b.id, day, half); }).map(function (b) { return b.id; });
+    }
+    // How many more rentals a time can take on a day. Below 0, the rentals don't all fit.
+    function freeCount(day, slot, ignoreId) {
+        var waiting = state.rentals.filter(function (r) { return r.id !== ignoreId && !r.boat && r.day === day && halvesHeld(r).length; });
+        function n(s) { return waiting.filter(function (r) { return r.slot === s; }).length; }
+        var am = pool(day, "am"), pm = pool(day, "pm");
+        var both = am.filter(function (id) { return pm.indexOf(id) >= 0; }).length;
+        var freeAm = am.length - n("full") - n("am"), freePm = pm.length - n("full") - n("pm");
+        return slot === "am" ? freeAm : slot === "pm" ? freePm : Math.min(both - n("full"), freeAm, freePm);
+    }
+    // The first time on a day whose rentals wouldn't all have a boat ("" when they would)
+    function shortOn(day) {
+        return ["am", "pm", "full"].filter(function (s) { return freeCount(day, s) < 0; })[0] || "";
+    }
     // A time that's already over can't be rented
     function slotOver(day, slot) { return day < TODAY || (day === TODAY && clock() >= SLOTS[slot].to); }
     function started(r) { return r.day < TODAY || (r.day === TODAY && clock() >= SLOTS[r.slot].from); }
@@ -594,22 +640,41 @@
         if (blockOn(id, TODAY)) return "oos";
         return state.prep[id] ? "prep" : "ready";
     }
+    // The boats this rental could go out on: in service today, not on the water, and not out or back
+    // with another rental in its time
+    function boatsFor(r, outNow) {
+        return BOATS.filter(function (b) {
+            return !blockOn(b.id, TODAY) && !!outOn(b.id) === !!outNow &&
+                SLOTS[r.slot].halves.every(function (h) { return !takenBy(b.id, TODAY, h, r.id); });
+        });
+    }
+    function sendChoices(r) { return boatsFor(r, false); }
+    function names(list) { return list.length < 3 ? list.join(" and ") : list.slice(0, -1).join(", ") + " and " + list[list.length - 1]; }
     // Why a booked rental can't go out now ("" when it can)
     function cantSend(r) {
-        var boat = boatById(r.boat), other = outOn(r.boat, r.id);
         if (r.day !== TODAY) return "This rental is for " + shortDay(r.day) + ".";
         if (slotOver(r.day, r.slot)) return "This rental's time is over.";
+        var choices = sendChoices(r);
+        if (choices.some(function (b) { return !state.prep[b.id]; })) return "";
+        if (choices.length) {
+            return names(choices.map(function (b) { return b.name; })) + (choices.length === 1 ? " needs" : " need") + " fuel and cleaning first.";
+        }
+        // A boat still on the water that will be free for it once it's back
+        var due = boatsFor(r, true)[0], other = due && outOn(due.id);
         if (other) {
-            return other.first + " " + other.last + " still has " + boat.name +
+            return "No boat is free at the dock. " + other.first + " " + other.last + " still has " + due.name +
                 (isOverdue(other) ? " and is " + lateText(other) + "." : ", due back at " + timeOf(SLOTS[other.slot].to) + ".");
         }
-        if (blockOn(r.boat, TODAY)) return boat.name + " is out of service today. Move this rental to another boat.";
-        if (state.prep[r.boat]) return boat.name + " needs fuel and cleaning first.";
-        return "";
+        return "No boat is free at the dock for this rental.";
+    }
+    // The boat to get ready for a rental, when every boat free for it still needs fuel and cleaning
+    function boatToReady(r) {
+        if (r.status !== "confirmed" || r.day !== TODAY || slotOver(r.day, r.slot)) return null;
+        var choices = sendChoices(r);
+        return choices.length && choices.every(function (b) { return state.prep[b.id]; }) ? choices[0] : null;
     }
     function byTime(a, b) {
-        return (a.day < b.day ? -1 : a.day > b.day ? 1 : 0) || (SLOTS[a.slot].from - SLOTS[b.slot].from) ||
-            (BOATS.indexOf(boatById(a.boat)) - BOATS.indexOf(boatById(b.boat)));
+        return (a.day < b.day ? -1 : a.day > b.day ? 1 : 0) || (SLOTS[a.slot].from - SLOTS[b.slot].from) || (+a.id.slice(1) - +b.id.slice(1));
     }
     function goingOutToday() {
         return state.rentals.filter(function (r) { return r.day === TODAY && (r.status === "confirmed" || r.status === "held"); }).sort(byTime);
@@ -644,11 +709,10 @@
     function renderStats() {
         var water = state.rentals.filter(function (r) { return r.status === "out"; }).length, late = overdueNow().length;
         var oos = BOATS.filter(function (b) { return blockOn(b.id, TODAY); }).length;
-        // Boats free for a time today. A free boat may still need fuel and cleaning first.
+        // How many more rentals each time today can take, for answering a caller
         function free(slot, label, over) {
             if (slotOver(TODAY, slot)) return over ? '<li class="over"><span>' + over + "</span></li>" : "";
-            var boats = freeBoats(TODAY, slot), prep = boats.filter(function (b) { return state.prep[b.id]; }).length;
-            return "<li><b>" + boats.length + "</b> <span>" + label + (prep ? ", " + prep + " to get ready" : "") + "</span></li>";
+            return "<li><b>" + Math.max(0, freeCount(TODAY, slot)) + "</b> <span>" + label + "</span></li>";
         }
         $("#today-label").textContent = longDay(TODAY);
         $("#stats").innerHTML =
@@ -661,61 +725,86 @@
             "<li><b>" + oos + "</b> <span>Out of service</span></li>";
     }
 
+    // ---- Boats now ----------------------------------------------------------------------------------
+    function renderBoats() {
+        $("#boats").innerHTML = BOATS.map(function (b) {
+            var bs = boatState(b.id), problems = state.problems[b.id] || [], out = outOn(b.id), k = blockOn(b.id, TODAY);
+            var more = out ? out.first + " " + out.last + (isOverdue(out) ? ", " + lateText(out) : ", due back " + timeOf(SLOTS[out.slot].to)) : k ? k.reason : "";
+            var label = b.name + ": " + BOAT_STATE[bs] + (more ? ", " + more : "") + (problems.length ? ", " + plural(problems.length, "problem") + " reported" : "");
+            return '<li><button type="button" class="boat-btn" data-boat-open="' + b.id + '" aria-label="' + esc(label) + '"><span class="dot ' + bs + '" aria-hidden="true"></span>' +
+                '<span class="rtext"><span class="rn">' + esc(b.name) + '</span><span class="rs">' + BOAT_STATE[bs] + (more ? ": " + esc(more) : "") + "</span></span>" +
+                (problems.length ? '<span class="flag" aria-hidden="true">!</span>' : "") + "</button></li>";
+        }).join("");
+    }
+
     // ---- Boat chart ---------------------------------------------------------------------------------
     var chart = $("#chart");
-    function cellsHTML(boat, d) {
-        return ["am", "pm"].map(function (half) {
-            var cls = "cell " + half + (d === TODAY ? " is-today" : "") + ([0, 6].indexOf(weekday(d)) >= 0 ? " is-weekend" : "");
-            if (rentalClash(boat.id, d, half) || blockOn(boat.id, d)) return '<div class="' + cls + '"></div>';
-            if (slotOver(d, half)) return '<div class="' + cls + ' past"></div>';
-            // Out of the Tab order, so the keyboard doesn't step through every half day: New rental does the same
-            return '<button type="button" class="' + cls + ' free" tabindex="-1" data-new="' + boat.id + '" data-day="' + d + '" data-slot="' + half +
-                '" aria-label="' + esc(boat.name) + ", " + shortDay(d) + ", " + SLOTS[half].lower + ': free. New rental"></button>';
-        }).join("");
+    // A day's lines, one for each boat in the fleet. A line isn't a particular boat. A boat that's out
+    // or back with a rental, or out of service, keeps one line, so a rental that came back sits beside
+    // the block that follows it. The rentals without a boat fill the other spaces, full days first,
+    // lines with no boat first. Then full days go to the top and out-of-service boats to the bottom.
+    function dayLines(d) {
+        var lines = [];
+        BOATS.forEach(function (b) {
+            var mine = state.rentals.filter(function (r) { return r.boat === b.id && r.day === d && halvesHeld(r).length; }), k = blockOn(b.id, d);
+            if (!mine.length && !k) return;
+            var line = { boat: b.id, am: null, pm: null };
+            mine.forEach(function (r) { halvesHeld(r).forEach(function (h) { line[h] = r; }); });
+            if (k) ["am", "pm"].forEach(function (h) { if (!line[h]) line[h] = { block: k }; });
+            lines.push(line);
+        });
+        while (lines.length < BOATS.length) lines.push({ boat: null, am: null, pm: null });
+        var order = lines.filter(function (l) { return !l.boat; }).concat(lines.filter(function (l) { return l.boat; }));
+        state.rentals.filter(function (r) { return !r.boat && r.day === d && halvesHeld(r).length; }).sort(function (a, b) {
+            return (a.slot === "full" ? 0 : 1) - (b.slot === "full" ? 0 : 1) || byTime(a, b);
+        }).forEach(function (r) {
+            var hs = halvesHeld(r), line = order.filter(function (l) { return hs.every(function (h) { return !l[h]; }); })[0];
+            // Only if the rentals don't fit, which the rules stop: an extra line shows it
+            if (!line) { line = { boat: null, am: null, pm: null }; lines.push(line); order.push(line); }
+            hs.forEach(function (h) { line[h] = r; });
+        });
+        function rank(l) {
+            var block = (l.am && l.am.block) || (l.pm && l.pm.block);
+            return block ? 3 : l.am && l.am === l.pm ? 0 : l.am || l.pm ? 1 : 2;
+        }
+        return lines.map(function (l, i) { return [l, i]; }).sort(function (a, b) { return rank(a[0]) - rank(b[0]) || a[1] - b[1]; }).map(function (x) { return x[0]; });
+    }
+    function cellHTML(d, half, taken) {
+        var cls = "cell " + half + (d === TODAY ? " is-today" : "") + ([0, 6].indexOf(weekday(d)) >= 0 ? " is-weekend" : "");
+        if (taken) return '<div class="' + cls + '"></div>';
+        if (slotOver(d, half)) return '<div class="' + cls + ' past"></div>';
+        // Out of the Tab order, so the keyboard doesn't step through every half day: New rental does the same
+        return '<button type="button" class="' + cls + ' free" tabindex="-1" data-new="' + d + '" data-slot="' + half +
+            '" aria-label="' + shortDay(d) + ", " + SLOTS[half].lower + ': a boat is free. New rental"></button>';
     }
     function rentalLabel(r) {
         var st = STATUS[r.status], late = isOverdue(r);
-        return r.first + " " + r.last + ", " + boatById(r.boat).name + ", " + shortDay(r.day) + ", " + slotText(r.slot) + ", " + people(r.people) + ", " +
+        return r.first + " " + r.last + ", " + (r.boat ? boatById(r.boat).name + ", " : "") + shortDay(r.day) + ", " + slotText(r.slot) + ", " + people(r.people) + ", " +
             (late ? "overdue, " + lateText(r) : st.label) + (r.status === "held" ? ", the hold ends " + whenText(r.holdEnds) : "") +
             (r.status === "returned" ? " at " + timeOf(r.backAt) : "");
     }
-    function barsHTML(boat, days) {
-        var out = "", n = days.length;
-        state.rentals.forEach(function (r) {
-            var hs = r.boat === boat.id ? halvesHeld(r) : [], i = daysBetween(days[0], r.day);
-            if (!hs.length || i < 0 || i >= n) return;
-            var late = isOverdue(r), cls = late ? "late" : STATUS[r.status].cls, tag = late ? "Late" : STATUS[r.status].tag;
-            var label = esc(rentalLabel(r));
-            out += '<button type="button" class="bk ' + cls + (hs.length === 1 ? " half" : "") + '" data-rental="' + r.id + '" style="--l:' + (i * 2 + (hs[0] === "pm" ? 1 : 0)) +
-                ";--w:" + hs.length + '" aria-label="' + label + '" title="' + label + '">' +
-                (tag ? '<span class="bk-st ' + cls + '" aria-hidden="true">' + tag + "</span>" : "") + '<span class="bk-name">' + esc(r.last) +
-                '</span><span class="bk-n" aria-hidden="true">' + r.people + "</span>" + (SOURCE_ICON[r.source] || "") + "</button>";
-        });
-        state.blocks.forEach(function (k) {
-            if (k.boat !== boat.id) return;
-            var from = Math.max(0, daysBetween(days[0], k.from)), to = k.to ? Math.min(n, daysBetween(days[0], k.to)) : n;
-            if (to <= from) return;
-            // A boat taken out of service the day it came back keeps that rental's bar, so the block is
-            // drawn around the halves the rental still holds
-            var runs = [], run = null;
-            for (var h = from * 2; h < to * 2; h++) {
-                if (rentalClash(boat.id, days[h >> 1], h % 2 ? "pm" : "am")) { run = null; continue; }
-                if (run) run[1] = h + 1; else runs.push(run = [h, h + 1]);
-            }
-            var label = esc(boat.name + " out of service: " + k.reason);
-            runs.forEach(function (rn) {
-                var cutL = rn[0] === 0 && k.from < days[0], cutR = rn[1] === n * 2 && (!k.to || k.to > addDays(days[n - 1], 1));
-                out += '<button type="button" class="bk oos' + (rn[1] - rn[0] === 1 ? " half" : "") + (cutL ? " cut-l" : "") + (cutR ? " cut-r" : "") +
-                    '" data-boat-open="' + boat.id + '" style="--l:' + rn[0] + ";--w:" + (rn[1] - rn[0]) + '" aria-label="' + label + '" title="' + label +
-                    '"><span class="bk-name">Out of service</span></button>';
-            });
-        });
-        return out;
+    function barHTML(r, i) {
+        var hs = halvesHeld(r), late = isOverdue(r), cls = late ? "late" : STATUS[r.status].cls, tag = late ? "Late" : STATUS[r.status].tag;
+        var label = esc(rentalLabel(r));
+        var top = (tag ? '<span class="bk-st ' + cls + '">' + tag + "</span>" : "") + (r.boat ? '<span class="bk-boat">' + boatById(r.boat).short + "</span>" : "");
+        return '<button type="button" class="bk ' + cls + (hs.length === 1 ? " half" : "") + (r.boat ? " has-boat" : "") + '" data-rental="' + r.id + '" style="--l:' + (i * 2 + (hs[0] === "pm" ? 1 : 0)) +
+            ";--w:" + hs.length + '" aria-label="' + label + '" title="' + label + '">' + (top ? '<span class="bk-top" aria-hidden="true">' + top + "</span>" : "") +
+            '<span class="bk-name">' + esc(r.last) + '</span><span class="bk-n" aria-hidden="true">' + r.people + "</span>" + (SOURCE_ICON[r.source] || "") + "</button>";
+    }
+    // A boat out of service, drawn around the halves its own rental still holds that day
+    function blockHTML(line, i, d) {
+        var halves = ["am", "pm"].filter(function (h) { return line[h] && line[h].block; });
+        if (!halves.length) return "";
+        var boat = boatById(line.boat), k = line[halves[0]].block, label = esc(boat.name + " out of service: " + k.reason);
+        var cutL = halves[0] === "am" && k.from < d, cutR = halves[halves.length - 1] === "pm" && (!k.to || k.to > addDays(d, 1));
+        return '<button type="button" class="bk oos' + (halves.length === 1 ? " half" : "") + (cutL ? " cut-l" : "") + (cutR ? " cut-r" : "") +
+            '" data-boat-open="' + boat.id + '" style="--l:' + (i * 2 + (halves[0] === "pm" ? 1 : 0)) + ";--w:" + halves.length + '" aria-label="' + label +
+            '" title="' + label + '"><span class="bk-name">' + (halves.length === 1 ? boat.short + " out of service" : boat.short + " · Out of service") + "</span></button>";
     }
     function renderChart() {
         var days = [];
         for (var i = 0; i < state.days; i++) days.push(addDays(state.start, i));
-        var head = '<div class="corner">Boat</div>' + days.map(function (d) {
+        var head = days.map(function (d) {
             var showMonth = d === days[0] || fmt(d, { day: "numeric" }) === "1";
             return '<div class="dh' + (d === TODAY ? " is-today" : "") + ([0, 6].indexOf(weekday(d)) >= 0 ? " is-weekend" : "") + '"' +
                 (d === TODAY ? ' aria-current="date"' : "") + '><span class="wd">' + fmt(d, { weekday: "short" }) + '</span><span class="dn">' +
@@ -725,16 +814,34 @@
             var cls = (d === TODAY ? " is-today" : "") + ([0, 6].indexOf(weekday(d)) >= 0 ? " is-weekend" : "");
             return '<div class="hh am' + cls + '" aria-hidden="true">AM</div><div class="hh pm' + cls + '" aria-hidden="true">PM</div>';
         }).join("");
-        var rows = BOATS.map(function (boat) {
-            var bs = boatState(boat.id), problems = state.problems[boat.id] || [];
-            return '<div class="row"><button type="button" class="rname" data-boat-open="' + boat.id + '" aria-label="' + esc(boat.name) + ": " + BOAT_STATE[bs] +
-                (problems.length ? ", " + plural(problems.length, "problem") + " reported" : "") + '"><span class="dot ' + bs + '" aria-hidden="true"></span>' +
-                '<span class="rtext"><span class="rn">' + esc(boat.name) + '</span><span class="rs">' + BOAT_STATE[bs] + "</span></span>" +
-                (problems.length ? '<span class="flag" aria-hidden="true">!</span>' : "") + '</button><div class="lane">' +
-                days.map(function (d) { return cellsHTML(boat, d); }).join("") + barsHTML(boat, days) + "</div></div>";
+        var lines = days.map(dayLines), count = Math.max.apply(null, lines.map(function (l) { return l.length; })), rows = "";
+        for (var j = 0; j < count; j++) {
+            var cells = "", bars = "";
+            days.forEach(function (d, i) {
+                var line = lines[i][j];
+                // A day with fewer lines than the busiest one: no boat there to rent
+                cells += cellHTML(d, "am", !line || line.am) + cellHTML(d, "pm", !line || line.pm);
+                if (!line) return;
+                if (line.am && line.am.id) bars += barHTML(line.am, i);
+                if (line.pm && line.pm.id && line.pm !== line.am) bars += barHTML(line.pm, i);
+                bars += blockHTML(line, i, d);
+            });
+            rows += '<div class="lane">' + cells + bars + "</div>";
+        }
+        // How many more rentals each half day can take
+        var free = days.map(function (d) {
+            var cls = (d === TODAY ? " is-today" : "") + ([0, 6].indexOf(weekday(d)) >= 0 ? " is-weekend" : "");
+            return ["am", "pm"].map(function (half) {
+                var where = '<span class="sr-only">' + shortDay(d) + ", " + SLOTS[half].lower + ": </span>";
+                if (slotOver(d, half)) return '<div class="fc ' + half + cls + ' past" data-day="' + d + '" data-slot="' + half + '">' + where + '<span class="sr-only">over</span></div>';
+                var n = freeCount(d, half);
+                return '<div class="fc ' + half + cls + (n > 0 ? " some" : " none") + '" data-day="' + d + '" data-slot="' + half + '">' + where +
+                    (n > 0 ? n + " free" : n === 0 ? "Full" : "Over by " + -n) + "</div>";
+            }).join("");
         }).join("");
         var keep = chart.scrollLeft;
-        chart.innerHTML = '<div class="grid" style="--halves:' + days.length * 2 + '"><div class="head">' + head + "</div>" + rows + "</div>";
+        chart.innerHTML = '<div class="grid" style="--halves:' + days.length * 2 + '"><div class="head">' + head + "</div>" + rows +
+            '<div class="free-row">' + free + "</div></div>";
         chart.scrollLeft = keep;
         $("#range-label").textContent = rangeText(days[0], days[days.length - 1]);
     }
@@ -746,13 +853,13 @@
     function renderToday() {
         var going = goingOutToday();
         $("#going").innerHTML = going.length ? going.map(function (r) {
-            var boat = boatById(r.boat), why = r.status === "held" ? "" : cantSend(r), action;
+            var why = r.status === "held" ? "" : cantSend(r), ready = boatToReady(r), action;
             if (r.status === "held") action = '<span class="note">Waiting for card</span>';
-            else if (why) action = '<span class="note">' + esc(why) + "</span>" + (state.prep[r.boat] && !outOn(r.boat) && !blockOn(r.boat, TODAY) ? readyButton(r.boat) : "");
+            else if (why) action = '<span class="note">' + esc(why) + "</span>" + (ready ? readyButton(ready.id) : "");
             else action = '<button type="button" class="btn small" data-send="' + r.id + '">Send out</button>';
             // Past the start time and not here yet: call them, or mark a no-show
             if (r.status === "confirmed" && started(r)) action += callLink(r, "btn small") + '<button type="button" class="btn small danger" data-noshow="' + r.id + '">Mark as no-show</button>';
-            return "<li><div>" + nameButton(r) + '<span class="meta">' + esc(boat.name) + " · " + slotText(r.slot) + " · " + people(r.people) + " · " + SOURCE[r.source] +
+            return "<li><div>" + nameButton(r) + '<span class="meta">' + slotText(r.slot) + " · " + people(r.people) + " · " + SOURCE[r.source] +
                 '</span></div><div class="right">' + action + "</div></li>";
         }).join("") : '<li class="empty">Nobody else is going out today</li>';
 
@@ -778,8 +885,7 @@
                 r.status === "no_show" ? "Marked as a no-show at " + esc(r.endedAt) :
                 r.before === "held" ? "Hold released at " + esc(r.endedAt) :
                 (r.reason === "weather" ? "Cancelled for weather at " : "Cancelled at ") + esc(r.endedAt);
-            return "<li><div>" + nameButton(r) + '<span class="meta">' + esc(boatById(r.boat).name) + " · " + shortDay(r.day) + ", " + SLOTS[r.slot].lower +
-                " · " + what + "</span></div></li>";
+            return "<li><div>" + nameButton(r) + '<span class="meta">' + shortDay(r.day) + ", " + SLOTS[r.slot].lower + " · " + what + "</span></div></li>";
         }).join("");
     }
 
@@ -788,8 +894,9 @@
         return state.rentals.filter(function (r) { return r.boat === boatId && r.status === "returned" && r.day === TODAY; })
             .sort(function (a, b) { return b.backAt - a.backAt; })[0];
     }
-    function nextRental(boatId) {
-        return goingOutToday().filter(function (r) { return r.boat === boatId; })[0];
+    // The next booked renter still to go out today
+    function nextOut() {
+        return goingOutToday().filter(function (r) { return r.status === "confirmed" && !slotOver(r.day, r.slot); })[0];
     }
     function problemLines(boatId) {
         return (state.problems[boatId] || []).map(function (p) { return '<span class="warn">Problem reported: ' + esc(p.what) + "</span>"; });
@@ -797,39 +904,37 @@
     function callLink(r, cls) {
         return r.phone ? '<a class="' + cls + '" href="' + telHref(r.phone) + '" aria-label="Call ' + esc(r.first + " " + r.last) + " at " + esc(r.phone) + '">Call ' + esc(r.first) + "</a>" : "";
     }
-    function card(kind, boatId, pill, lines, actions) {
-        var boat = boatById(boatId);
-        return '<li class="ccard is-' + kind + '" data-boat="' + boatId + '"><div class="ctop"><h3>' + esc(boat.name) + '</h3><span class="pill ' + pill[0] + '">' + pill[1] +
+    function card(kind, title, pill, lines, actions, attrs) {
+        return '<li class="ccard is-' + kind + '"' + (attrs || "") + '><div class="ctop"><h3>' + esc(title) + '</h3><span class="pill ' + pill[0] + '">' + pill[1] +
             '</span></div><p class="clines">' + lines.join("<br>") + "</p>" + (actions ? '<div class="cacts">' + actions + "</div>" : "") + "</li>";
     }
     function outCard(r) {
         var late = isOverdue(r);
         var lines = [esc(r.first + " " + r.last) + ", " + people(r.people) + ".", "Out since " + timeOf(r.outAt) + ". Due back " + timeOf(SLOTS[r.slot].to) + "."];
         if (late) lines.push('<span class="warn">' + lateText(r) + ". " + (r.phone ? "Their phone: " + esc(r.phone) : "No phone number given") + "</span>");
-        return card(late ? "late" : "water", r.boat, late ? ["late", "Overdue"] : ["water", "On the water"], lines,
-            '<button type="button" class="big primary" data-back="' + r.id + '">Back at the dock</button>' + callLink(r, "big secondary"));
+        return card(late ? "late" : "water", boatById(r.boat).name, late ? ["late", "Overdue"] : ["water", "On the water"], lines,
+            '<button type="button" class="big primary" data-back="' + r.id + '">Back at the dock</button>' + callLink(r, "big secondary"), ' data-boat="' + r.boat + '"');
     }
     function prepCard(boat) {
-        var back = lastBack(boat.id), next = nextRental(boat.id), lines = [];
+        var back = lastBack(boat.id), next = nextOut(), lines = [];
         if (back) lines.push("Back at " + timeOf(back.backAt) + " from " + esc(back.first + " " + back.last) + (back.fuel != null ? ", " + back.fuel + " gallons of fuel used" : "") + ".");
-        lines.push(next ? "Next: " + esc(next.first + " " + next.last) + " at " + timeOf(SLOTS[next.slot].from) + ", " + people(next.people) + "." : "No more rentals today.");
+        lines.push(next ? "Next out: " + esc(next.first + " " + next.last) + " at " + timeOf(SLOTS[next.slot].from) + ", " + people(next.people) + "." : "No more rentals today.");
         lines = lines.concat(problemLines(boat.id));
-        return card("prep", boat.id, ["prep", "Needs fuel and cleaning"], lines, readyButton(boat.id, "big primary"));
+        return card("prep", boat.name, ["prep", "Needs fuel and cleaning"], lines, readyButton(boat.id, "big primary"), ' data-boat="' + boat.id + '"');
     }
     function nextCard(r) {
-        var why = r.status === "held" ? "Waiting for the renter's card." : cantSend(r);
-        var lines = [esc(r.first + " " + r.last) + ", " + people(r.people) + ".", slotText(r.slot) + "."];
+        var why = r.status === "held" ? "Waiting for the renter's card." : cantSend(r), ready = boatToReady(r);
+        var lines = [cap(people(r.people)) + ". " + slotText(r.slot) + "."];
         if (r.notes) lines.push("Note: " + esc(r.notes));
         if (why) lines.push('<span class="warn">' + esc(why) + "</span>");
-        var acts = !why ? '<button type="button" class="big primary" data-send="' + r.id + '">Send out</button>' :
-            state.prep[r.boat] && !outOn(r.boat) && !blockOn(r.boat, TODAY) ? readyButton(r.boat, "big secondary") : "";
+        var acts = !why ? '<button type="button" class="big primary" data-send="' + r.id + '">Send out</button>' : ready ? readyButton(ready.id, "big secondary") : "";
         // Past the start time and not here yet: call them, or mark a no-show
         if (r.status === "confirmed" && started(r)) acts += callLink(r, "big secondary") + '<button type="button" class="small-link" data-noshow="' + r.id + '">Mark as no-show</button>';
-        return card("next", r.boat, ["next", timeOf(SLOTS[r.slot].from)], lines, acts);
+        return card("next", r.first + " " + r.last, ["next", timeOf(SLOTS[r.slot].from)], lines, acts);
     }
     function backCard(r) {
-        return card("back", r.boat, ["back", "Back at " + timeOf(r.backAt)], [esc(r.first + " " + r.last) + ", " + SLOTS[r.slot].lower +
-            (r.fuel != null ? ". " + r.fuel + " gallons of fuel used." : ".")].concat(problemLines(r.boat)), "");
+        return card("back", boatById(r.boat).name, ["back", "Back at " + timeOf(r.backAt)], [esc(r.first + " " + r.last) + ", " + SLOTS[r.slot].lower +
+            (r.fuel != null ? ". " + r.fuel + " gallons of fuel used." : ".")].concat(problemLines(r.boat)), "", ' data-boat="' + r.boat + '"');
     }
     function renderDock() {
         $("#dock-date").textContent = longDay(TODAY);
@@ -839,10 +944,12 @@
         var water = state.rentals.filter(function (r) { return r.status === "out" && !isOverdue(r); }).sort(function (a, b) { return lateBy(b) - lateBy(a); });
         var back = state.rentals.filter(function (r) { return r.status === "returned" && r.day === TODAY && !state.prep[r.boat]; })
             .sort(function (a, b) { return b.backAt - a.backAt; });
+        var readyNow = BOATS.filter(function (b) { return boatState(b.id) === "ready"; }).map(function (b) { return b.name; });
         var groups = [
             ["late", "Overdue", "Call the renter. Tap Back at the dock when the boat is in.", late.map(outCard)],
             ["prep", "Get these boats ready", "Fuel, clean and check them before the next renters.", prep.map(prepCard)],
-            ["next", "Going out", "In time order. Each one needs the checklist before it goes.", next.map(nextCard)],
+            ["next", "Going out", "In time order. The boat is picked at Send out, after the checklist. " +
+                (readyNow.length ? "Ready at the dock: " + names(readyNow) + "." : "No boat is ready at the dock yet."), next.map(nextCard)],
             ["water", "On the water", "", water.map(outCard)],
             ["back", "Back today", "", back.map(backCard)]
         ];
@@ -873,7 +980,7 @@
     }
 
     // Every redraw first ends the holds whose time is up, as the website does before it looks for a boat
-    function renderAll() { expireHolds(); renderClock(); renderAlert(); renderStats(); renderChart(); renderToday(); renderDock(); }
+    function renderAll() { expireHolds(); renderClock(); renderAlert(); renderStats(); renderBoats(); renderChart(); renderToday(); renderDock(); }
 
     // ---- Dialogs ----------------------------------------------------------------------------------
     var dlg = $("#dlg"), current = null, opener = null, openerKey = null;
@@ -949,13 +1056,20 @@
         "Life jackets on board for everyone",
         "Rental agreement signed"
     ];
+    function readyBoatButton(b, kind) { return btn("ready-boat", "Mark " + esc(b.name) + " ready", kind, ' data-boat="' + b.id + '"'); }
+    // The boat is picked here, from the ones at the dock that are free for this rental's time
     function sendHTML(r) {
-        var boat = boatById(r.boat), why = cantSend(r);
+        var why = cantSend(r);
         if (why) {
-            var canReady = state.prep[r.boat] && !outOn(r.boat, r.id) && !blockOn(r.boat, TODAY) && !slotOver(r.day, r.slot);
-            return '<p class="why">' + esc(why) + '</p><div class="acts">' + (canReady ? btn("ready", "Mark " + esc(boat.name) + " ready", "primary") : "") + btn("details", "Back") + "</div>";
+            var ready = boatToReady(r);
+            return '<p class="why">' + esc(why) + '</p><div class="acts">' + (ready ? readyBoatButton(ready, "primary") : "") + btn("details", "Back") + "</div>";
         }
-        return '<form id="send" class="stack" novalidate><p>Before <b>' + esc(boat.name) + "</b> goes out with <b>" + esc(r.first + " " + r.last) + "</b> (" + people(r.people) + "):</p>" +
+        var choices = sendChoices(r), prep = choices.filter(function (b) { return state.prep[b.id]; });
+        return '<form id="send" class="stack" novalidate><p><b>' + esc(r.first + " " + r.last) + "</b>, " + people(r.people) + ", " + slotText(r.slot) + ".</p>" +
+            '<fieldset class="src"><legend>Which boat is going?</legend>' + choices.map(function (b) {
+                return state.prep[b.id] ? '<label class="choice off"><input type="radio" name="boat" value="' + b.id + '" disabled> ' + esc(b.name) + ": needs fuel and cleaning</label>" :
+                    '<label class="choice"><input type="radio" name="boat" value="' + b.id + '"> ' + esc(b.name) + "</label>";
+            }).join("") + (prep.length ? '<div class="acts">' + prep.map(function (b) { return readyBoatButton(b, "small"); }).join("") + "</div>" : "") + "</fieldset>" +
             '<fieldset class="src"><legend>Check each one <span class="tag">Sample list</span></legend>' +
             CHECKLIST.map(function (c, i) {
                 return '<label class="choice"><input type="checkbox" name="c' + i + '"> ' + esc(i === 3 ? "Life jackets on board for all " + people(r.people) : c) + "</label>";
@@ -976,26 +1090,24 @@
             '<div class="err" id="ret-err" role="alert" hidden></div>' +
             '<div class="acts"><button type="submit" class="btn primary">Back at the dock</button>' + btn("details", "Back") + "</div></form>";
     }
+    // "this morning", "the afternoon of Fri, Dec 4", "a full day on Fri, Dec 4"
+    function timeName(r) {
+        if (r.day === TODAY) return r.slot === "full" ? "the full day today" : "this " + SLOTS[r.slot].lower;
+        return r.slot === "full" ? "a full day on " + shortDay(r.day) : "the " + SLOTS[r.slot].lower + " of " + shortDay(r.day);
+    }
     function rentalHTML(r, mode, message) {
-        var boat = boatById(r.boat), charge = money(priceWithTax(r.slot));
+        var charge = money(priceWithTax(r.slot)), freeAgain = "A boat is free again for " + timeName(r) + ".";
         if (mode === "change") return changeHTML(r);
         if (mode === "send") return sendHTML(r);
         if (mode === "return") return returnHTML(r);
-        if (mode === "move") {
-            var options = freeBoats(r.day, r.slot, r.id).filter(function (b) { return b.id !== r.boat; });
-            return "<p>Boats free " + thatTime(r.slot) + " (" + shortDay(r.day) + "):</p>" + (options.length ?
-                '<label>Move to<select id="move-to">' + options.map(function (b) { return '<option value="' + b.id + '">' + esc(b.name) + "</option>"; }).join("") +
-                "</select></label>" + '<div class="acts">' + btn("move-go", "Move the rental", "primary") + btn("details", "Back") + "</div>" :
-                '<p class="note">No other boat is free then.</p><div class="acts">' + btn("details", "Back") + "</div>");
-        }
         if (mode === "cancel") {
             if (r.status === "held") {
-                return '<div class="confirm"><p><b>Release this hold?</b> ' + esc(boat.name) + " is free again " + thatTime(r.slot) + '.</p></div><div class="acts">' +
+                return '<div class="confirm"><p><b>Release this hold?</b> ' + freeAgain + '</p></div><div class="acts">' +
                     btn("cancel-go", "Yes, release it", "danger") + btn("details", "Keep it") + "</div>";
             }
             // Says whether this cancellation is still free, for this rental's start time
             var dl = cancelDeadline(r);
-            return '<div class="confirm"><p><b>Cancel this rental?</b> ' + esc(boat.name) + " is free again " + thatTime(r.slot) + ".</p>" +
+            return '<div class="confirm"><p><b>Cancel this rental?</b> ' + freeAgain + "</p>" +
                 '<p class="note">' + (dl.past
                     ? "<b>Late cancellation:</b> free cancellation ended at " + whenText(dl.stamp) + ". Unless it's for weather, " + chargeText(r) + "."
                     : "<b>No charge:</b> free cancellation runs until " + whenText(dl.stamp) + ", the day before.") +
@@ -1003,19 +1115,22 @@
                 '<div class="acts">' + btn("cancel-go", "Cancel: the renter asked", "danger") + btn("weather-go", "Cancel for weather, no charge", "danger") + btn("details", "Keep it") + "</div>";
         }
         if (mode === "no-show") {
-            return '<div class="confirm"><p><b>Mark as a no-show?</b> ' + esc(boat.name) + " is free again " + thatTime(r.slot) + ".</p>" +
+            return '<div class="confirm"><p><b>Mark as a no-show?</b> ' + freeAgain + "</p>" +
                 '<p class="note">' + cap(chargeText(r)) + ". It goes through at the end of the day, so a no-show marked by mistake can be undone until then." +
                 ' <span class="tag">Sample rule</span></p></div><div class="acts">' +
                 btn("no-show-go", "Yes, mark as no-show", "danger") + btn("details", "Back") + "</div>";
         }
         // Every value is HTML, so each one from a form is escaped here
         var facts = [
-            ["Confirmation", esc(r.conf)], ["Boat", esc(boat.name)], ["Day", longDay(r.day)], ["Time", slotText(r.slot)],
+            ["Confirmation", esc(r.conf)],
+            // A booking takes one of the free boats. Which boat is picked at the dock when it goes out.
+            r.boat ? ["Boat", esc(boatById(r.boat).name)] : r.status === "held" || r.status === "confirmed" ? ["Boat", "Picked at the dock when it goes out"] : null,
+            ["Day", longDay(r.day)], ["Time", slotText(r.slot)],
             ["People", people(r.people)], ["Status", esc(statusText(r))],
             ["Came in by", SOURCE[r.source] + (r.takenBy ? ", taken by " + esc(r.takenBy) : "")],
             ["Phone", r.phone ? '<a href="' + telHref(r.phone) + '">' + esc(r.phone) + "</a>" : "None given"],
             ["Email", esc(r.email || "None given")], ["Notes", esc(r.notes || "None")]
-        ];
+        ].filter(Boolean);
         if (KEEPS.indexOf(r.status) >= 0) facts.push(["Bill", billText(r) + ' <span class="tag">Sample prices</span>']);
         if (r.status === "no_show") facts.push(["Charge", charge + " to the saved card" + (r.endedOn === TODAY ? ", at the end of the day" : "")]);
         if (r.status === "cancelled" && r.before === "confirmed") facts.push(["Charge", r.late && r.reason !== "weather" ? charge + " to the saved card" : "None"]);
@@ -1024,11 +1139,12 @@
         if (r.status === "held") acts.push(btn("card", "Sample only: the renter adds their card", "primary"));
         if (r.status === "confirmed" && r.day === TODAY) {
             why = cantSend(r);
+            var ready = boatToReady(r);
             if (!why) acts.push(btn("send", "Send out", "primary"));
-            else if (state.prep[r.boat] && !outOn(r.boat, r.id) && !blockOn(r.boat, TODAY) && !slotOver(r.day, r.slot)) acts.push(btn("ready", "Mark " + esc(boat.name) + " ready", "primary"));
+            else if (ready) acts.push(readyBoatButton(ready, "primary"));
         }
         if (r.status === "out") acts.push(btn("return", "Back at the dock", "primary"));
-        if (r.status === "held" || r.status === "confirmed") acts.push(btn("change", "Change rental"), btn("move", "Move to another boat"));
+        if (r.status === "held" || r.status === "confirmed") acts.push(btn("change", "Change rental"));
         if (r.status === "held") acts.push(btn("cancel", "Release the hold", "danger"));
         if (r.status === "confirmed") acts.push(btn("cancel", "Cancel rental", "danger"));
         if (r.status === "confirmed" && started(r)) acts.push(btn("no-show", "Mark as no-show", "danger"));
@@ -1056,14 +1172,20 @@
     }
     function submitSend(e, r) {
         e.preventDefault();
+        var picked = $$('#send input[name="boat"]').filter(function (b) { return b.checked; })[0];
         var boxes = $$('#send input[type="checkbox"]'), missing = boxes.filter(function (b) { return !b.checked; });
-        if (missing.length) {
-            showError($("#send-err"), "Tick every item before the boat goes out. " + plural(missing.length, "item") + " still to check.");
-            missing[0].focus();
+        var problems = [];
+        if (!picked) problems.push("Choose the boat that's going out.");
+        if (missing.length) problems.push("Tick every item before the boat goes out. " + plural(missing.length, "item") + " still to check.");
+        if (problems.length) {
+            showError($("#send-err"), esc(problems.join(" ")));
+            (picked ? missing[0] : $('#send input[name="boat"]:not(:disabled)')).focus();
             return;
         }
-        var why = cantSend(r);
-        if (why) { showRental(r, "send"); return; }
+        // The boat must still be free and ready: the page may have changed since the form opened
+        var ok = !cantSend(r) && sendChoices(r).some(function (b) { return b.id === picked.value && !state.prep[b.id]; });
+        if (!ok) { showRental(r, "send"); return; }
+        r.boat = picked.value;
         r.status = "out";
         r.outAt = clock();
         finish(boatById(r.boat).name + " is out with " + r.first + " " + r.last + ". Due back at " + timeOf(SLOTS[r.slot].to) + ".");
@@ -1100,9 +1222,6 @@
     }
 
     // ---- Forms: new rental and changes -------------------------------------------------------------
-    function boatOptions(selected) {
-        return BOATS.map(function (b) { return '<option value="' + b.id + '"' + (b.id === selected ? " selected" : "") + ">" + esc(b.name) + "</option>"; }).join("");
-    }
     function numberOptions(from, to, selected) {
         var out = "";
         for (var i = from; i <= to; i++) out += '<option value="' + i + '"' + (i === selected ? " selected" : "") + ">" + i + "</option>";
@@ -1114,26 +1233,35 @@
                 " · $" + SLOTS[s].price + "</label>";
         }).join("") + "</fieldset>";
     }
-    // The boat list says which boats are taken at the time chosen, so nobody has to save to find out
-    function markBoats(form, ignoreId) {
-        var day = form.elements.day.value, slot = form.elements.slot.value;
-        $$("option", form.elements.boat).forEach(function (o) {
-            var taken = day && slot && (blockOn(o.value, day) ? " (out of service)" : rentalClash(o.value, day, slot, ignoreId) ? " (booked)" : "");
-            o.textContent = boatById(o.value).name + (taken || "");
-        });
+    // Says how many boats are free at the time chosen, so nobody has to save to find out
+    function freeNote(form, ignoreId) {
+        var day = form.elements.day.value, slot = form.elements.slot.value, note = $(".free-note", form);
+        if (!day || !slot || day < TODAY) { note.textContent = ""; return; }
+        if (slotOver(day, slot) || (slot === "full" && slotOver(day, "am"))) { note.textContent = "That time is over."; return; }
+        var n = freeCount(day, slot, ignoreId);
+        note.textContent = n > 0 ? plural(n, "boat") + " free then." : "No boats free then.";
     }
     function wireTimeForm(form, ignoreId) {
-        function update() { markBoats(form, ignoreId); }
+        function update() { freeNote(form, ignoreId); }
         form.elements.day.addEventListener("change", update);
+        form.elements.day.addEventListener("input", update);
         $$('input[name="slot"]', form).forEach(function (r) { r.addEventListener("change", update); });
         update();
     }
-    function chip(b) { return '<button type="button" class="chip" data-pick="' + b.id + '">' + esc(b.name) + "</button>"; }
-    function clashHTML(boatId, day, slot, ignoreId) {
-        var boat = boatById(boatId), k = blockOn(boatId, day), r = rentalClash(boatId, day, slot, ignoreId), alts = freeBoats(day, slot, ignoreId);
-        return esc(boat.name) + (k ? " is out of service " + thatTime("full") + " (" + esc(k.reason) + ")." :
-            " is already booked " + thatTime(slot) + " (" + esc(r.first + " " + r.last) + ", " + SLOTS[r.slot].lower + ").") + " " +
-            (alts.length ? "Free boats then: " + alts.map(chip).join("") : "No other boat is free then.");
+    function slotChip(s) { return '<button type="button" class="chip" data-pick-slot="' + s + '">' + SLOTS[s].name + "</button>"; }
+    // Why a time is full, and the other times still free that day
+    function fullHTML(day, slot, ignoreId) {
+        var some = BOATS.some(function (b) { return blockOn(b.id, day); }) ? "Every boat in service" : "Every boat";
+        var am = freeCount(day, "am", ignoreId), pm = freeCount(day, "pm", ignoreId), when = " (" + shortDay(day) + ").";
+        var why = slot !== "full" ? some + " is booked " + thatTime(slot) + when :
+            am < 1 && pm < 1 ? some + " is booked that morning and that afternoon" + when :
+            am < 1 ? "A full day won't fit: " + some.toLowerCase() + " is booked that morning" + when :
+            pm < 1 ? "A full day won't fit: " + some.toLowerCase() + " is booked that afternoon" + when :
+            "A full day won't fit: no boat is free both that morning and that afternoon" + when;
+        var others = ["am", "pm", "full"].filter(function (s) {
+            return s !== slot && !slotOver(day, s) && !(s === "full" && slotOver(day, "am")) && freeCount(day, s, ignoreId) > 0;
+        });
+        return esc(why) + " " + (others.length ? "Still free that day: " + others.map(slotChip).join("") : "That day has no other time free.");
     }
     function timeProblem(day, slot) {
         if (!day) return "Choose a day.";
@@ -1174,16 +1302,15 @@
         form.elements[problems[0][0]].focus();
         return true;
     }
-    function openNew(boatId, day, slot, from) {
-        var boat = boatById(boatId) || BOATS[0];
+    // A booking takes one of the free boats for its time. The boat is picked at the dock.
+    function openNew(day, slot, from) {
         var html = '<form id="nb" class="stack" novalidate>' +
-            '<div class="f2"><label>Boat<select name="boat">' + boatOptions(boat.id) + "</select></label>" +
-            '<label>Day<input type="date" name="day" value="' + day + '" min="' + TODAY + '"></label></div>' +
-            slotChoices(slot || "am") +
+            '<div class="f2"><label>Day<input type="date" name="day" value="' + day + '" min="' + TODAY + '"></label>' +
+            '<label>People on the boat<select name="people">' + numberOptions(1, CAPACITY, 4) + "</select></label></div>" +
+            slotChoices(slot || "am") + '<p class="note free-note" aria-live="polite"></p>' +
             '<div class="f2"><label>First name<input name="first" autocomplete="off"></label><label>Last name<input name="last" autocomplete="off"></label></div>' +
             '<div class="f2"><label>Mobile phone<input name="phone" type="tel" inputmode="tel" autocomplete="off"></label>' +
             '<label><span>Email <span class="opt">optional</span></span><input name="email" type="email" autocomplete="off"></label></div>' +
-            '<label>People on the boat<select name="people">' + numberOptions(1, CAPACITY, 4) + "</select></label>" +
             '<fieldset class="src"><legend>How did this rental come in?</legend>' +
             '<label class="choice"><input type="radio" name="source" value="phone" checked> Phone call</label>' +
             '<label class="choice"><input type="radio" name="source" value="walk_in"> Walk-in</label>' +
@@ -1203,7 +1330,7 @@
         if (expireHolds()) renderAll();
         var form = e.target, f = form.elements, err = $("#nb-err");
         var v = {
-            boat: f.boat.value, day: f.day.value, slot: f.slot.value, first: f.first.value.trim(), last: f.last.value.trim(),
+            day: f.day.value, slot: f.slot.value, first: f.first.value.trim(), last: f.last.value.trim(),
             phone: f.phone.value.trim(), email: f.email.value.trim(), people: +f.people.value, source: f.source.value, notes: f.notes.value.trim()
         };
         var problems = [];
@@ -1214,9 +1341,9 @@
         if (ep) problems.push(["email", ep]);
         if (t) problems.push(["day", t]);
         if (showProblems(form, err, problems, ["first", "last", "phone", "email", "day"])) return;
-        if (!freeFor(v.boat, v.day, v.slot)) { showError(err, clashHTML(v.boat, v.day, v.slot)); return; }
+        if (freeCount(v.day, v.slot) < 1) { showError(err, fullHTML(v.day, v.slot)); return; }
         var r = {
-            id: "r" + (++seq), conf: newCode(), boat: v.boat, day: v.day, slot: v.slot, status: "confirmed", source: v.source,
+            id: "r" + (++seq), conf: newCode(), boat: null, day: v.day, slot: v.slot, status: "confirmed", source: v.source,
             first: v.first, last: v.last, people: v.people, phone: v.phone, email: v.email, notes: v.notes, takenBy: "Bait house"
         };
         state.rentals.push(r);
@@ -1227,16 +1354,15 @@
     // The confirmation code stays on screen until staff close it, so it can be read back to the renter
     var TELL = { phone: "Read it back to the caller.", walk_in: "Give it to the renter.", ledger: "Write it next to the rental in the paper ledger." };
     function showSaved(r) {
-        var boat = boatById(r.boat);
         // A walk-in about to go can go straight to the checklist
         var soon = r.day === TODAY && !cantSend(r) && SLOTS[r.slot].from - clock() <= 60;
         var html = '<div class="done-box" data-desc><p>Confirmation code</p><p class="code">' + esc(r.conf) + "</p><p>" + (TELL[r.source] || "") + "</p></div>" +
             '<dl class="facts"><div><dt>Renter</dt><dd>' + esc(r.first + " " + r.last) + ", " + people(r.people) + "</dd></div>" +
-            "<div><dt>Boat</dt><dd>" + esc(boat.name) + "</dd></div>" +
             "<div><dt>When</dt><dd>" + shortDay(r.day) + ", " + slotText(r.slot) + "</dd></div>" +
+            "<div><dt>Boat</dt><dd>Picked at the dock when it goes out</dd></div>" +
             "<div><dt>Status</dt><dd>" + esc(statusText(r)) + "</dd></div></dl>" +
             '<div class="acts"><button type="button" class="btn primary" data-close autofocus>Done</button>' + (soon ? btn("send-now", "Send out now") : "") + "</div>";
-        showDialog("Saved: " + boat.name, html, { kind: "saved", id: r.id }, $('.bk[data-rental="' + r.id + '"]') || $("#new-rental"));
+        showDialog("Saved: " + r.first + " " + r.last, html, { kind: "saved", id: r.id }, $('.bk[data-rental="' + r.id + '"]') || $("#new-rental"));
     }
     function changeHTML(r) {
         return '<form id="cb" class="stack" novalidate>' +
@@ -1244,10 +1370,9 @@
             '<label>Last name<input name="last" value="' + esc(r.last) + '" autocomplete="off"></label></div>' +
             '<div class="f2"><label><span>Mobile phone' + (r.source === "phone" ? "" : ' <span class="opt">optional</span>') + '</span><input name="phone" type="tel" inputmode="tel" value="' + esc(r.phone) + '" autocomplete="off"></label>' +
             '<label><span>Email' + (r.source === "web" ? "" : ' <span class="opt">optional</span>') + '</span><input name="email" type="email" value="' + esc(r.email) + '" autocomplete="off"></label></div>' +
-            '<div class="f2"><label>Boat<select name="boat">' + boatOptions(r.boat) + "</select></label>" +
-            '<label>Day<input type="date" name="day" value="' + r.day + '" min="' + TODAY + '"></label></div>' +
-            slotChoices(r.slot) +
-            '<label>People on the boat<select name="people">' + numberOptions(1, CAPACITY, r.people) + "</select></label>" +
+            '<div class="f2"><label>Day<input type="date" name="day" value="' + r.day + '" min="' + TODAY + '"></label>' +
+            '<label>People on the boat<select name="people">' + numberOptions(1, CAPACITY, r.people) + "</select></label></div>" +
+            slotChoices(r.slot) + '<p class="note free-note" aria-live="polite"></p>' +
             '<label><span>Notes <span class="opt">optional</span></span><textarea name="notes" rows="2">' + esc(r.notes) + "</textarea></label>" +
             '<div class="err" id="cb-err" role="alert" hidden></div>' +
             '<div class="acts"><button type="submit" class="btn primary">Save changes</button>' + btn("details", "Back") + "</div></form>";
@@ -1265,7 +1390,7 @@
         if (wasHeld && r.status === "expired") { showError(err, "This hold ran out at " + esc(r.endedAt) + ", so it can't be changed. If the boat is still free, make a new rental."); return; }
         var v = {
             first: f.first.value.trim(), last: f.last.value.trim(), phone: f.phone.value.trim(), email: f.email.value.trim(),
-            boat: f.boat.value, day: f.day.value, slot: f.slot.value, people: +f.people.value, notes: f.notes.value.trim()
+            day: f.day.value, slot: f.slot.value, people: +f.people.value, notes: f.notes.value.trim()
         };
         var problems = [];
         if (!v.first) problems.push(["first", "Enter the renter's first name."]);
@@ -1277,20 +1402,15 @@
         var t = v.day === r.day && v.slot === r.slot ? "" : timeProblem(v.day, v.slot);
         if (t) problems.push(["day", t]);
         if (showProblems(form, err, problems, ["first", "last", "phone", "email", "day"])) return;
-        if (!freeFor(v.boat, v.day, v.slot, r.id)) { showError(err, clashHTML(v.boat, v.day, v.slot, r.id)); return; }
-        var was = boatById(r.boat);
+        // A new day or time needs a free boat then. The rental's own time already has one.
+        var moved = v.day !== r.day || v.slot !== r.slot;
+        if (moved && freeCount(v.day, v.slot, r.id) < 1) { showError(err, fullHTML(v.day, v.slot, r.id)); return; }
         Object.assign(r, v);
-        finish("Saved: " + r.first + " " + r.last + ", " + boatById(r.boat).name + ", " + shortDay(r.day) + ", " + SLOTS[r.slot].lower +
-            (was.id !== r.boat ? ", moved from " + was.name : "") + ".");
+        finish("Saved: " + r.first + " " + r.last + ", " + shortDay(r.day) + ", " + SLOTS[r.slot].lower + ".");
     }
 
     // ---- Boats: out of service and problems --------------------------------------------------------
-    // The first rental from `from` up to `to`, by day and time
-    function firstRental(boatId, from, to) {
-        return state.rentals.filter(function (r) {
-            return r.boat === boatId && halvesHeld(r).length && r.day >= from && (!to || r.day < to) && r.status !== "returned";
-        }).sort(byTime)[0];
-    }
+    var OOS_NOTE = "While it's out of service, there's one boat fewer to rent, online and at the bait house.";
     function boatHTML(id) {
         var boat = boatById(id), bs = boatState(id), problems = state.problems[id] || [];
         var now = blockOn(id, TODAY);
@@ -1306,7 +1426,7 @@
         if (now) {
             html += '<div class="oos-box"><p><b>Out of service</b> ' + (now.from < TODAY ? "since " : "from ") + shortDay(now.from) +
                 (now.to ? ", back in service " + shortDay(now.to) : ", until it's fixed") + ": " + esc(now.reason) + ".</p>" +
-                '<p class="note">While it\'s out of service, the boat can\'t be rented online or at the bait house.</p><div class="acts">' +
+                '<p class="note">' + OOS_NOTE + '</p><div class="acts">' +
                 btn("back-in-service", "Back in service today", "primary") + "</div></div>";
         }
         if (later.length) {
@@ -1321,7 +1441,7 @@
                 '<div class="f2"><label>From<input type="date" name="from" value="' + TODAY + '"></label>' +
                 '<label><span>Back in service <span class="opt">optional</span></span><input type="date" name="to"></label></div>' +
                 '<label>Reason<input name="reason" placeholder="Engine service, torn seat, new canopy" autocomplete="off"></label>' +
-                '<p class="note">While it\'s out of service, the boat can\'t be rented online or at the bait house.</p>' +
+                '<p class="note">' + OOS_NOTE + "</p>" +
                 '<div class="err" id="oos-err" role="alert" hidden></div>' +
                 '<div class="acts"><button type="submit" class="btn danger">Take out of service</button></div></form>';
         }
@@ -1346,16 +1466,27 @@
                 " (" + esc(other.reason) + "). Choose days that don't overlap.");
             return;
         }
-        // Name the first rental in the way, by day and time
-        var r = firstRental(id, k.from, k.to);
-        if (r) {
-            showError(err, r.status === "out" ? esc(boat.name) + " is out with " + esc(r.first + " " + r.last) + " now. Take it out of service once it's back." :
-                esc(boat.name) + " has a rental on " + shortDay(r.day) + ", " + SLOTS[r.slot].lower + " (" + esc(r.first + " " + r.last) +
-                "). Move that rental to another boat first.");
+        var out = outOn(id);
+        if (out && k.from <= TODAY) {
+            showError(err, esc(boat.name) + " is out with " + esc(out.first + " " + out.last) + " now. Take it out of service once it's back.");
             return;
         }
+        // One boat fewer must still leave a boat for every rental booked on those days. Tried, then taken back if not.
         state.blocks.push(k);
-        finish(boat.name + " is out of service" + (k.from > TODAY ? " from " + shortDay(k.from) : "") + (k.to ? " until " + shortDay(k.to) : "") + ". It can't be rented until then.");
+        var days = state.rentals.filter(function (r) {
+            return KEEPS.indexOf(r.status) >= 0 && r.day >= k.from && (!k.to || r.day < k.to);
+        }).map(function (r) { return r.day; }).sort();
+        var shortAt = null, half = "";
+        for (var i = 0; i < days.length && !shortAt; i++) { half = shortOn(days[i]); if (half) shortAt = days[i]; }
+        if (shortAt) {
+            state.blocks.pop();
+            showError(err, "Not enough boats: with " + esc(boat.name) + " out of service, the rentals booked " +
+                (half === "full" ? "for full days" : "in the " + SLOTS[half].lower) + " on " + shortDay(shortAt) +
+                " wouldn't all have a boat. Choose other days, or change a rental first.");
+            return;
+        }
+        finish(boat.name + " is out of service" + (k.from > TODAY ? " from " + shortDay(k.from) : "") + (k.to ? " until " + shortDay(k.to) : "") +
+            ". There's one boat fewer to rent " + (k.to ? "until then." : "until it's back in service."));
     }
 
     function dialogAction(what, el) {
@@ -1369,7 +1500,7 @@
             return;
         }
         if (current.kind === "rental") {
-            var r = rentalById(current.id), boat = boatById(r.boat), name = r.first + " " + r.last, wasHeld = r.status === "held";
+            var r = rentalById(current.id), boat = r.boat ? boatById(r.boat) : null, name = r.first + " " + r.last, wasHeld = r.status === "held";
             if (expireHolds()) renderAll();
             if (wasHeld && r.status === "expired" && what !== "details") {
                 showRental(r, null, "This hold ran out at " + r.endedAt + ", so it can't become a rental now. If the boat is still free, make a new rental.");
@@ -1378,18 +1509,25 @@
             if (what === "card") {
                 r.status = "confirmed";
                 delete r.holdEnds; // as in the database, a booked rental has no hold end time
-                finish("Card received: " + name + "'s hold on " + boat.name + " is now a rental.");
+                finish("Card received: " + name + "'s hold is now a rental.");
             }
-            else if (what === "ready") {
-                delete state.prep[r.boat];
+            else if (what === "ready-boat") {
+                // Marks a boat ready from the send-out form, keeping the items already ticked
+                var rb = boatById(el.getAttribute("data-boat")), ticked = $$('#send input[type="checkbox"]').filter(function (x) { return x.checked; }).map(function (x) { return x.name; });
+                delete state.prep[rb.id];
                 renderAll();
                 showRental(r, r.day === TODAY && r.status === "confirmed" ? "send" : null);
-                toast(boat.name + " is ready.");
+                ticked.forEach(function (n) { var box = $('#send input[name="' + n + '"]'); if (box) box.checked = true; });
+                // The boat just made ready is the one going, so it's chosen
+                var radio = $('#send input[name="boat"][value="' + rb.id + '"]');
+                if (radio && !radio.disabled) { radio.checked = true; radio.focus(); }
+                toast(rb.name + " is ready.");
             }
             else if (what === "undo-send") {
                 r.status = "confirmed";
                 delete r.outAt;
-                finish(boat.name + " is back on the booked list with " + name + ".");
+                r.boat = null;
+                finish(name + " is back on the booked list. " + boat.name + " is at the dock.");
             }
             else if (what === "undo-return") {
                 var other = outOn(r.boat, r.id), block = blockOn(r.boat, TODAY);
@@ -1397,8 +1535,11 @@
                 // A boat taken out of service since it came back can't be on the water
                 if (block) { showRental(r, null, boat.name + " was taken out of service after it came back (" + block.reason + "), so this can't be undone. Put it back in service first."); return; }
                 // A full day that came back early gave its afternoon back. If that's been rented since, it can't come back.
-                var since = r.slot === "full" && rentalClash(r.boat, r.day, "pm", r.id);
-                if (since) { showRental(r, null, boat.name + "'s afternoon is rented to " + since.first + " " + since.last + " now, so this can't be undone."); return; }
+                if (r.slot === "full" && halvesHeld(r).length < 2) {
+                    var since = takenBy(r.boat, r.day, "pm", r.id);
+                    if (since) { showRental(r, null, boat.name + " went out again with " + since.first + " " + since.last + " that afternoon, so this can't be undone."); return; }
+                    if (freeCount(r.day, "pm") < 1) { showRental(r, null, "The afternoon has been booked up since " + boat.name + " came back, so this can't be undone."); return; }
+                }
                 r.status = "out";
                 delete r.backAt;
                 delete r.fuel;
@@ -1413,32 +1554,22 @@
                 finish(boat.name + " is out with " + name + " again.");
             }
             else if (what === "restore") {
-                // Undoes a cancellation or a no-show made today, if the time and the boat are still free. Says which one isn't.
-                var wasNoShow = r.status === "no_show", block2 = blockOn(r.boat, r.day), taken = rentalClash(r.boat, r.day, r.slot, r.id);
+                // Undoes a cancellation or a no-show made today, if a boat is still free for its time
+                var wasNoShow = r.status === "no_show";
                 var no = slotOver(r.day, r.slot) ? "This rental's time is over, so it can't come back." :
-                    block2 ? boat.name + " is out of service " + thatTime(r.slot) + " (" + block2.reason + "), so this rental can't come back on it." :
-                    taken ? boat.name + " has been rented to " + taken.first + " " + taken.last + " since, so this rental can't come back on it." : "";
-                if (no) {
-                    var others = slotOver(r.day, r.slot) ? [] : freeBoats(r.day, r.slot, r.id);
-                    showRental(r, null, no + (others.length ? " " + plural(others.length, "other boat is", "other boats are") + " free then: make a new rental on one of them." : ""));
-                    return;
-                }
+                    freeCount(r.day, r.slot, r.id) < 1 ? "Every boat is booked " + thatTime(r.slot) + " now (" + shortDay(r.day) + "), so this rental can't come back." : "";
+                if (no) { showRental(r, null, no); return; }
                 r.status = "confirmed";
                 delete r.endedOn;
                 delete r.endedAt;
                 delete r.before;
                 delete r.reason;
                 delete r.late;
-                finish(wasNoShow ? "No-show undone: " + name + " is booked again on " + boat.name + ", and there's no charge." : "Rental restored: " + name + ", " + boat.name + ".");
+                finish(wasNoShow ? "No-show undone: " + name + " is booked again for " + timeName(r) + ", and there's no charge." :
+                    "Rental restored: " + name + ", " + shortDay(r.day) + ", " + SLOTS[r.slot].lower + ".");
             }
-            else if (what === "change" || what === "send" || what === "return" || what === "move" || what === "cancel" || what === "no-show") showRental(r, what);
+            else if (what === "change" || what === "send" || what === "return" || what === "cancel" || what === "no-show") showRental(r, what);
             else if (what === "details") showRental(r);
-            else if (what === "move-go") {
-                var to = boatById($("#move-to").value);
-                if (!freeFor(to.id, r.day, r.slot, r.id)) { showRental(r, "move"); return; }
-                r.boat = to.id;
-                finish(name + " moved from " + boat.name + " to " + to.name + ".");
-            }
             else if (what === "cancel-go" || what === "weather-go") {
                 // A booked rental cancelled after the free cancellation time is charged, unless it's for weather
                 var late = r.status === "confirmed" && cancelDeadline(r).past;
@@ -1449,13 +1580,13 @@
                 r.endedOn = TODAY;
                 r.endedAt = nowTime();
                 finish((r.before === "held" ? "Hold released: " : r.reason === "weather" ? "Cancelled for weather, no charge: " : late ? "Cancelled late: " : "Cancelled, no charge: ") +
-                    name + ", " + boat.name + "." + (r.reason === "renter" && late ? " The charge is " + money(priceWithTax(r.slot)) + " to the saved card." : ""));
+                    name + ", " + shortDay(r.day) + ", " + SLOTS[r.slot].lower + "." + (r.reason === "renter" && late ? " The charge is " + money(priceWithTax(r.slot)) + " to the saved card." : ""));
             }
             else if (what === "no-show-go") {
                 r.status = "no_show";
                 r.endedOn = TODAY;
                 r.endedAt = nowTime();
-                finish(name + " marked as a no-show. " + boat.name + " is free again " + thatTime(r.slot) + ". The " + money(priceWithTax(r.slot)) +
+                finish(name + " marked as a no-show. A boat is free again for " + timeName(r) + ". The " + money(priceWithTax(r.slot)) +
                     " charge goes through at the end of the day.");
             }
         } else if (current.kind === "boat") {
@@ -1514,27 +1645,30 @@
             return;
         }
         if (d["do"]) { dialogAction(d["do"], t); return; }
-        if (d.pick) {
-            var form = t.closest("form");
-            form.elements.boat.value = d.pick;
+        if (d.pickSlot) {
+            // A time still free, from the message under a form: chosen, and the boat count updated
+            var form = t.closest("form"), radio = $('input[name="slot"][value="' + d.pickSlot + '"]', form);
+            radio.checked = true;
+            radio.dispatchEvent(new Event("change", { bubbles: true }));
             $(".err", form).hidden = true;
-            form.elements.boat.focus();
+            radio.focus();
             return;
         }
         if (d.close !== undefined) { closeDialog(); return; }
         if (d.rental) { openRental(d.rental, t); return; }
-        if (d["new"]) { openNew(d["new"], d.day, d.slot, t); return; }
+        if (d["new"]) { openNew(d["new"], d.slot, t); return; }
         if (d.boatOpen) { openBoat(d.boatOpen, t); return; }
         if (d.send) { openRental(d.send, t, "send"); return; }
         if (d.back) { openRental(d.back, t, "return"); return; }
         if (d.noshow) { openRental(d.noshow, t, "no-show"); return; }
         if (d.ready) {
-            var boat = boatById(d.ready), next = nextRental(d.ready);
+            var boat = boatById(d.ready), next;
             delete state.prep[d.ready];
             renderAll();
-            toast(boat.name + " is ready" + (next ? " for " + next.first + " " + next.last + " at " + timeOf(SLOTS[next.slot].from) : "") + ".");
-            var to = state.view === "dock" ? $('.ccard[data-boat="' + d.ready + '"] .big') || $("#h-dock") :
-                (next && $('#going [data-send="' + next.id + '"]')) || $("#h-chart");
+            next = nextOut();
+            toast(boat.name + " is ready." + (next ? " Next out: " + next.first + " " + next.last + " at " + timeOf(SLOTS[next.slot].from) + "." : ""));
+            // On to the next renter's Send out, if they can go now
+            var to = (next && $((state.view === "dock" ? ".ccard" : "#going") + ' [data-send="' + next.id + '"]')) || $(state.view === "dock" ? "#h-dock" : "#h-chart");
             to.focus();
             return;
         }
@@ -1544,8 +1678,7 @@
         if (t.id === "new-rental") {
             var slot = clock() < SLOTS.am.to ? "am" : "pm", day = slot === "pm" && clock() >= SLOTS.pm.to ? addDays(TODAY, 1) : TODAY;
             if (day !== TODAY) slot = "am";
-            var free = freeBoats(day, slot)[0] || BOATS[0];
-            openNew(free.id, day, slot, t);
+            openNew(day, slot, t);
         }
     });
     window.addEventListener("message", function (e) {
@@ -1557,7 +1690,8 @@
 
     var api = {
         state: state, TODAY: TODAY, BOATS: BOATS, SLOTS: SLOTS, addDays: addDays, renderAll: renderAll, showView: showView,
-        setClock: function (m) { clockNow = m; renderAll(); }, clock: clock, stampIn: stampIn, boatState: boatState, freeBoats: freeBoats,
+        setClock: function (m) { clockNow = m; renderAll(); }, clock: clock, stampIn: stampIn, boatState: boatState, freeCount: freeCount,
+        sendChoices: sendChoices, dayLines: dayLines, shortOn: shortOn, shortDay: shortDay,
         halvesHeld: halvesHeld, isOverdue: isOverdue, cantSend: cantSend, openNew: openNew, openRental: openRental, openBoat: openBoat
     };
     window.MOCK_API = api;

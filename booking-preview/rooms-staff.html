@@ -57,6 +57,8 @@
     main { max-width: 1440px; margin: 0 auto; padding: 16px; }
     .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
     .note { color: var(--muted); font-size: 13px; }
+    .price-note { color: var(--ink); font-size: 14px; font-weight: 600; }
+    .price-note:empty { display: none; }
 
     /* Today's numbers */
     .day-strip { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-bottom: 14px; }
@@ -384,16 +386,58 @@
         return timeText(stamp) + (day === TODAY ? " today" : day === addDays(TODAY, 1) ? " tomorrow" : " on " + shortDay(day));
     }
     function plural(n, one, many) { return n + " " + (n === 1 ? one : (many || one + "s")); }
-    function money(n) { return "$" + n.toFixed(2); }
+    // Money is worked out in cents
+    function money(cents) { return "$" + (cents / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    function dollars(n) { return "$" + n.toLocaleString("en-US"); }
+
+    // ---- Prices: MacRae's rate card ---------------------------------------------------------
+    // The owner, 2026-12-03: "the pricing should be the same". A room's price covers 1 or 2 guests
+    // (Standard) or up to 4 (Efficiency); each extra guest 10 or older pays the extra-person price,
+    // and children under 10 stay free. Which room types are Standard and which are Efficiency is our
+    // reading, for the owner to confirm. The card gives the Gator Den a nightly price only. The two
+    // tax rates are samples, as on the booking page.
+    var RATES = {
+        standard: { includes: 2, night: 125, week: 750, month: 2250 },
+        efficiency: { includes: 4, night: 200, week: 1200, month: 3600 },
+        gatorDen: { includes: 4, night: 200 }
+    };
+    var EXTRA = { night: 15, week: 90, month: 270 };   // each extra guest 10 or older
+    var MONTH_NIGHTS = 30;                             // a month at the monthly rate (to confirm)
+    var TAXES = [0.06, 0.05];                          // sample: Florida sales tax, Citrus County tourist tax
+    function withTax(cents) { return cents + TAXES.reduce(function (sum, t) { return sum + Math.round(cents * t); }, 0); }
+    // Months, then weeks, then nights. Part of a week never costs more than a week, and part of a
+    // month never more than a month.
+    function periods(plan, n) {
+        if (!plan.week) return { months: 0, weeks: 0, nights: n };
+        var months = Math.floor(n / MONTH_NIGHTS), rest = n - months * MONTH_NIGHTS, weeks = Math.floor(rest / 7), nights = rest % 7;
+        if (nights * plan.night > plan.week) { weeks += 1; nights = 0; }
+        if (weeks * plan.week + nights * plan.night > plan.month) { months += 1; weeks = 0; nights = 0; }
+        return { months: months, weeks: weeks, nights: nights };
+    }
+    // A stay's price, in cents: its parts, the total with tax, and one night with tax (the no-show charge)
+    function priceOf(roomId, nights, older) {
+        var plan = RATES[typeById(roomById(roomId).type).plan], p = periods(plan, nights), extra = Math.max(0, older - plan.includes), parts = [];
+        if (p.months) parts.push([p.months === 1 ? "Monthly rate" : p.months + " months × " + dollars(plan.month), p.months * plan.month]);
+        if (p.weeks) parts.push([p.weeks === 1 ? "Weekly rate" : p.weeks + " weeks × " + dollars(plan.week), p.weeks * plan.week]);
+        if (p.nights) parts.push([plural(p.nights, "night") + " × " + dollars(plan.night), p.nights * plan.night]);
+        if (extra) parts.push([plural(extra, "extra guest") + " 10 or older", extra * (p.months * EXTRA.month + p.weeks * EXTRA.week + p.nights * EXTRA.night)]);
+        var sub = parts.reduce(function (sum, x) { return sum + x[1] * 100; }, 0);
+        return {
+            parts: parts.map(function (x) { return x[0] + " (" + money(x[1] * 100) + ")"; }).join(" + "),
+            sub: sub, total: withTax(sub), oneNight: withTax((plan.night + extra * EXTRA.night) * 100)
+        };
+    }
+    function priceText(q) { return q.parts + ". " + money(q.total) + " with tax (sample tax rates)."; }
 
     // ---- Sample rooms and bookings ----------------------------------------------------------
-    // The room types and the Log Cabin and Gator Den counts are the owner's (2026-12-02). The
-    // Kitchenette and Classic Room counts, room names, rates and every booking are samples.
+    // The room types and the Log Cabin and Gator Den counts are the owner's (2026-12-02), and the
+    // prices are from the owner's rate card (2026-12-03). The Kitchenette and Classic Room counts,
+    // room names and every booking are samples.
     var ROOM_TYPES = [
-        { id: "log-cabin", name: "Log Cabin Kitchenette", rate: 159 },
-        { id: "gator-den", name: "Gator Den", rate: 179 },
-        { id: "kitchenette", name: "Kitchenette", rate: 139, countToConfirm: true },
-        { id: "classic", name: "Classic Room", rate: 129, countToConfirm: true }
+        { id: "log-cabin", name: "Log Cabin Kitchenette", plan: "efficiency" },
+        { id: "gator-den", name: "Gator Den", plan: "gatorDen" },
+        { id: "kitchenette", name: "Kitchenette", plan: "efficiency", countToConfirm: true },
+        { id: "classic", name: "Classic Room", plan: "standard", countToConfirm: true }
     ];
     var ROOMS = [
         { id: "lc1", type: "log-cabin", name: "Log Cabin 1" },
@@ -563,8 +607,9 @@
         }
         return stillIn(id) ? "occupied" : "ready";
     }
+    // "4 guests (2 under 10)". adults counts the guests 10 and older, the age the rate card prices from.
     function guestsText(b) {
-        return plural(b.adults, "adult") + (b.children ? ", " + plural(b.children, "child", "children") : "");
+        return plural(b.adults + b.children, "guest") + (b.children ? " (" + b.children + " under 10)" : "");
     }
 
     // ---- Today's lists ------------------------------------------------------------------------
@@ -840,7 +885,7 @@
         return label;
     }
     function bookingHTML(b, mode, message) {
-        var room = roomById(b.room), type = typeById(room.type), nights = daysBetween(b.checkIn, b.checkOut);
+        var room = roomById(b.room), type = typeById(room.type), nights = daysBetween(b.checkIn, b.checkOut), price = priceOf(b.room, nights, b.adults);
         if (mode === "change") return changeHTML(b);
         if (mode === "move") {
             var options = freeRooms(b.checkIn, b.checkOut, null, b.id).filter(function (r) { return r.id !== b.room; })
@@ -857,7 +902,7 @@
                 btn("cancel-go", b.status === "held" ? "Yes, release it" : "Yes, cancel it", "danger") + btn("back", "Keep it") + "</div>";
         }
         if (mode === "no-show") {
-            return '<div class="confirm"><p><b>Mark as a no-show?</b> The no-show charge is one night plus tax, ' + money(type.rate * 1.11) +
+            return '<div class="confirm"><p><b>Mark as a no-show?</b> The no-show charge is one night plus tax, ' + money(price.oneNight) +
                 ". Its nights become free again.</p></div>" + '<div class="acts">' +
                 btn("no-show-go", "Yes, mark as no-show", "danger") + btn("back", "Back") + "</div>";
         }
@@ -868,7 +913,7 @@
             ["Came in by", SOURCE[b.source] + (b.takenBy ? ", taken by " + b.takenBy : "")],
             ["Phone", b.phone || "None given"], ["Email", b.email || "None given"],
             ["For housekeeping", b.housekeeping || "None"], ["Office notes", b.notes || "None"],
-            ["Total", money(type.rate * nights * 1.11) + " with tax (sample rate)"]
+            ["Price", priceText(price)]
         ];
         var acts = [], why = "";
         if (b.status === "held") acts.push(btn("card", "Sample only: the guest adds their card", "primary"));
@@ -956,14 +1001,21 @@
         $("#nb-left", form).hidden = to !== TODAY;
         $$('input[name="now"]', form).forEach(function (r) { if (r.closest("[hidden]")) r.checked = false; });
     }
+    // The price for the room, dates and guests chosen, so it can be told to a caller before saving
+    function priceNote(form) {
+        var note = $(".price-note", form), f = form.elements, from = f["in"].value, to = f.out.value;
+        if (note) note.textContent = from && to && to > from ? "Price: " + priceText(priceOf(f.room.value, daysBetween(from, to), +f.adults.value)) : "";
+    }
     function wireStayForm(form, ignoreId) {
-        function update() { markRooms(form, ignoreId); showNowQuestion(form); }
+        function update() { markRooms(form, ignoreId); showNowQuestion(form); priceNote(form); }
         form.elements["in"].addEventListener("change", function () {
             var out = form.elements.out;
             if (this.value && (!out.value || out.value <= this.value)) out.value = addDays(this.value, 1);
             update();
         });
         form.elements.out.addEventListener("change", update);
+        form.elements.room.addEventListener("change", function () { priceNote(form); });
+        form.elements.adults.addEventListener("change", function () { priceNote(form); });
         update();
     }
     function chip(r) { return '<button type="button" class="chip" data-pick="' + r.id + '">' + esc(r.name) + "</button>"; }
@@ -981,7 +1033,8 @@
             '<div class="f2"><label>First name<input name="first" autocomplete="off"></label><label>Last name<input name="last" autocomplete="off"></label></div>' +
             '<div class="f2"><label>Mobile phone<input name="phone" type="tel" inputmode="tel" autocomplete="off"></label>' +
             '<label><span>Email <span class="opt">optional</span></span><input name="email" type="email" autocomplete="off"></label></div>' +
-            '<div class="f2"><label>Adults<select name="adults">' + numberOptions(1, 6, 2) + '</select></label><label>Children<select name="children">' + numberOptions(0, 4, 0) + "</select></label></div>" +
+            '<div class="f2"><label>Guests 10 and older<select name="adults">' + numberOptions(1, 6, 2) + '</select></label><label>Children under 10<select name="children">' + numberOptions(0, 4, 0) + "</select></label></div>" +
+            '<p class="note price-note" aria-live="polite"></p>' +
             '<fieldset class="src"><legend>How did this booking come in?</legend>' +
             '<label class="choice"><input type="radio" name="source" value="phone" checked> Phone call</label>' +
             '<label class="choice"><input type="radio" name="source" value="walk_in"> Walk-in</label>' +
@@ -1086,8 +1139,8 @@
             '<label>Check-in<input type="date" name="in" value="' + b.checkIn + '"' + (locked ? " disabled" : "") + "></label>" +
             '<label>Check-out<input type="date" name="out" value="' + b.checkOut + '"></label></div>' +
             (locked ? '<p class="note">They\'ve checked in, so the check-in day stays. To end the stay today, use Check out.</p>' : "") +
-            '<div class="f2"><label>Adults<select name="adults">' + numberOptions(1, 6, b.adults) + '</select></label><label>Children<select name="children">' +
-            numberOptions(0, 4, b.children) + "</select></label></div>" + notesFields(b) +
+            '<div class="f2"><label>Guests 10 and older<select name="adults">' + numberOptions(1, 6, b.adults) + '</select></label><label>Children under 10<select name="children">' +
+            numberOptions(0, 4, b.children) + "</select></label></div>" + '<p class="note price-note" aria-live="polite"></p>' + notesFields(b) +
             '<div class="err" id="cb-err" role="alert" hidden></div>' +
             '<div class="acts"><button type="submit" class="btn primary">Save changes</button>' + btn("back", "Back") + "</div></form>";
     }
@@ -1347,6 +1400,7 @@
         if (d.pick) {
             var form = t.closest("form");
             form.elements.room.value = d.pick;
+            priceNote(form);
             $(".err", form).hidden = true;
             form.elements.room.focus();
             return;
@@ -1394,7 +1448,7 @@
     var api = {
         state: state, TODAY: TODAY, ROOMS: ROOMS, addDays: addDays, daysBetween: daysBetween, tasksFor: tasksFor,
         taskState: taskState, roomState: roomState, renderAll: renderAll, showView: showView, stampIn: stampIn,
-        leavesOn: leavesOn, stillIn: stillIn, openNew: openNew, openBooking: openBooking, openRoom: openRoom
+        leavesOn: leavesOn, stillIn: stillIn, openNew: openNew, openBooking: openBooking, openRoom: openRoom, priceOf: priceOf
     };
     window.MOCK_API = api;
     if (typeof window.MOCK_TEST === "function") window.MOCK_TEST(api);

@@ -1198,16 +1198,17 @@ textarea.input { min-height: 92px; resize: vertical; }
     const FULL_DAY_OFFSETS = [9, 10];      // days with every boat taken, counted from today
     const PHONE_LINK = '<a href="tel:+13526282602">(352) 628-2602</a>';
 
-    // Sample bookings: the boats already taken each morning and afternoon, by day of the week.
-    // Saturday mornings are booked up; Friday has one boat left for the full day.
-    const SAMPLE_TAKEN = [
-        { am: [1, 2, 3], pm: [1, 2] },           // Sunday
-        { am: [1], pm: [] },                     // Monday
-        { am: [], pm: [2] },                     // Tuesday
-        { am: [1, 2], pm: [1] },                 // Wednesday
-        { am: [1], pm: [1, 3] },                 // Thursday
-        { am: [1, 2, 3], pm: [2, 3, 4] },        // Friday
-        { am: [1, 2, 3, 4, 5], pm: [1, 2, 3, 4] } // Saturday
+    // Sample bookings: how many full days, mornings and afternoons are already booked, by day of
+    // the week. A booking takes one of the free boats; which boat is picked at the dock (the owner,
+    // 2026-12-03). Saturday mornings are booked up; Friday has one boat left for the full day.
+    const SAMPLE_BOOKED = [
+        { full: 2, am: 1, pm: 0 },   // Sunday
+        { full: 0, am: 1, pm: 0 },   // Monday
+        { full: 0, am: 0, pm: 1 },   // Tuesday
+        { full: 1, am: 1, pm: 0 },   // Wednesday
+        { full: 1, am: 0, pm: 1 },   // Thursday
+        { full: 2, am: 1, pm: 2 },   // Friday
+        { full: 4, am: 1, pm: 0 }    // Saturday
     ];
 
     /* =========================
@@ -1250,15 +1251,13 @@ textarea.input { min-height: 92px; resize: vertical; }
     const LAST_DAY = addDays(TODAY, DAYS_AHEAD);
     const FULL_DAYS = new Set(FULL_DAY_OFFSETS.map((n) => addDays(TODAY, n)));
 
-    // Boats still free on a day at a time (sample). A full day needs a boat free all day.
+    // Boats still free on a day at a time (sample). Every booking takes one boat from the count for
+    // its time, and a full day takes one from both halves, so it fits when both halves have one left.
     function boatsLeft(d, s) {
         if (FULL_DAYS.has(d)) return 0;
-        const taken = SAMPLE_TAKEN[weekday(d)];
-        let left = 0;
-        for (let boat = 1; boat <= BOAT_COUNT; boat++) {
-            if (SLOTS[s].halves.every((h) => taken[h].indexOf(boat) < 0)) left++;
-        }
-        return left;
+        const b = SAMPLE_BOOKED[weekday(d)];
+        const am = BOAT_COUNT - b.full - b.am, pm = BOAT_COUNT - b.full - b.pm;
+        return s === "am" ? am : s === "pm" ? pm : Math.min(am, pm);
     }
 
     // Whether a time can still be booked online: until an hour before it starts
