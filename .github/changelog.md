@@ -88,7 +88,7 @@
 ### Accessibility
 - Each show's name is now a second-level heading, directly under the page title, so the page's headings still go in order
 
-## Unreleased – Hero Photo Carousel and Clear Contact Card
+## v1.8 – Hero Photo Carousel and Clear Contact Card
 
 ### Added
 - The homepage's main photo is now a carousel: the aerial view of the waterfront, then five new photos of the motel, its porches and the boat rentals shop, each showing for 6 seconds and fading into the next
