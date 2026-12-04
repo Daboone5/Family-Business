@@ -1,0 +1,16 @@
+{
+  "name": "MacRae's Cleaning",
+  "short_name": "Cleaning",
+  "description": "Today's rooms to clean at MacRae's of Homosassa. Try-it version with sample rooms.",
+  "id": "/booking-preview/cleaning/",
+  "start_url": "/booking-preview/cleaning/",
+  "scope": "/booking-preview/cleaning/",
+  "display": "standalone",
+  "background_color": "#EEF2F5",
+  "theme_color": "#17324D",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
