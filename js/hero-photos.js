@@ -1,12 +1,14 @@
 /* =====================================================
-   HERO PHOTO CAROUSEL (homepage)
-   The hero's photos take turns behind its text, fading from one to the
-   next every 6 seconds. The first loads with the page; each of the others
-   loads shortly before it shows, so visitors don't download them all at once.
+   PHOTO CAROUSEL (the homepage's hero, and the About page)
+   The photos take turns, fading from one to the next every 4 seconds:
+   behind the homepage hero's text, and behind the whole About page. The
+   first loads with the page; each of the others loads shortly before it
+   shows, so visitors don't download them all at once.
 
    Visitors can pause the photos, or step back and forth with the arrows.
    The photos also stop changing:
-   - while the hero is scrolled out of view, or the tab is in the background;
+   - while they're scrolled out of view, or the tab is in the background
+     (the About page's stay on screen as it scrolls);
    - while the mouse is over the controls;
    - once keyboard focus reaches the controls, until Play is pressed;
    - from the start, for visitors whose device asks for reduced motion or
@@ -15,14 +17,16 @@
 
 (function () {
 
-    const hero = document.querySelector(".hero");
+    // The layer holding the photos, and the controls, which on the About
+    // page sit under its introduction rather than on the photos
+    const layer = document.querySelector(".hero-photos");
 
-    if (!hero) {
+    if (!layer) {
         return;
     }
 
-    const photos = Array.from(hero.querySelectorAll(".hero-photo"));
-    const controls = hero.querySelector(".hero-photo-controls");
+    const photos = Array.from(layer.querySelectorAll(".hero-photo"));
+    const controls = document.querySelector(".hero-photo-controls");
 
     if (photos.length < 2 || !controls) {
         return;
@@ -36,8 +40,8 @@
         return;
     }
 
-    const SHOW_FOR = 6000;   // how long each photo shows, in milliseconds
-    const FADE = 1500;       // the fade, as in homepage.css
+    const SHOW_FOR = 4000;   // how long each photo shows, in milliseconds
+    const FADE = 1500;       // the fade, as in homepage.css and about.css
 
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const saveData = Boolean(navigator.connection && navigator.connection.saveData);
@@ -46,9 +50,10 @@
     let selected = 0;        // the photo asked for last; it may still be loading
     let paused = reducedMotion || saveData;
     let pointing = false;    // the mouse is over the controls
-    let heroInView = true;
+    let inView = true;       // the photos can be seen
     let timer = null;
     let fadeTimer = null;
+    let turns = 0;           // counts the moves, so a photo that loads late can't jump in
 
     /* =================================================
        LOADING
@@ -56,7 +61,7 @@
        skipped from then on.
     ================================================= */
 
-    photos[0].ready = Promise.resolve(true);   // in homepage.css
+    photos[0].ready = Promise.resolve(true);   // in homepage.css or about.css
 
     function load(index) {
 
@@ -149,10 +154,10 @@
     ================================================= */
 
     function running() {
-        return !paused && !pointing && heroInView && !document.hidden;
+        return !paused && !pointing && inView && !document.hidden;
     }
 
-    // Starts the 6 seconds for the photo on screen again, if the photos are turning
+    // Starts the 4 seconds for the photo on screen again, if the photos are turning
     function schedule() {
         clearTimeout(timer);
         timer = null;
@@ -163,13 +168,16 @@
     }
 
     // Moves on once the next photo has loaded, unless the photos were paused,
-    // or the arrows used, meanwhile
+    // or the arrows used, meanwhile. A photo slower to load than a turn is
+    // dropped if the arrows were used while it loaded, even if the photos
+    // have come back round to where they were; a later turn shows it.
     function advance() {
         const from = selected;
         const next = neighbour(from, 1);
+        const turn = ++turns;
 
         load(next).then(ok => {
-            if (!running() || selected !== from) {
+            if (!running() || selected !== from || turn !== turns) {
                 return;
             }
             if (ok) {
@@ -183,11 +191,12 @@
     /* =================================================
        ARROWS
        Each press shows the next or previous photo, which then gets its
-       full 6 seconds. A photo that can't load is skipped.
+       full 4 seconds. A photo that can't load is skipped.
     ================================================= */
 
     function step(direction) {
         clearTimeout(timer);
+        turns++;            // a photo still loading for an earlier turn won't jump in
 
         show(neighbour(selected, direction)).then(ok => {
             if (ok) {
@@ -254,16 +263,16 @@
     });
 
     /* =================================================
-       ONLY WHILE THE HERO CAN BE SEEN
-       (at least a quarter of it, with the tab in front)
+       ONLY WHILE THE PHOTOS CAN BE SEEN
+       (at least a quarter of them, with the tab in front)
     ================================================= */
 
     if ("IntersectionObserver" in window) {
         new IntersectionObserver(entries => {
             const entry = entries[entries.length - 1];
-            heroInView = entry.isIntersecting && entry.intersectionRatio >= 0.25;
+            inView = entry.isIntersecting && entry.intersectionRatio >= 0.25;
             schedule();
-        }, { threshold: 0.25 }).observe(hero);
+        }, { threshold: 0.25 }).observe(layer);
     }
 
     document.addEventListener("visibilitychange", schedule);

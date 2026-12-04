@@ -71,12 +71,12 @@ html {
 
 /* =========================
    PAGE TITLE IN THE BAR
-   The Live Music and Marine Forecast pages show their title, and the line
-   under it, in the bar between the logo and the links. The text sits on top
-   of the glass, so it stays sharp. It sizes itself to the room between the
-   logo and the links (1cqi is 1% of the title box's width), up to 52px on
-   wide screens. Where that room is too small, responsive.css moves the
-   title to a second line in the bar.
+   The Live Music, Marine Forecast and About pages show their title, and
+   the line under it, in the bar between the logo and the links. The text
+   sits on top of the glass, so it stays sharp. It sizes itself to the room
+   between the logo and the links (1cqi is 1% of the title box's width), up
+   to 52px on wide screens. Where that room is too small, responsive.css
+   moves the title to a second line in the bar.
    ========================= */
 
 .navbar-title {
@@ -90,10 +90,10 @@ html {
     text-align: center;
 
     /* On very wide screens the title moves to the middle of the page.
-       The links take 528px more room than the logo (676px against 148px),
-       so a left padding that grows to 528px, from 1830px wide to 2358px
+       The links take 625px more room than the logo (773px against 148px),
+       so a left padding that grows to 625px, from 1927px wide to 2552px
        and wider, centers it without making it smaller. */
-    padding-left: clamp(0px, 100vw - 1830px, 528px);
+    padding-left: clamp(0px, 100vw - 1927px, 625px);
 
 }
 
