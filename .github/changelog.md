@@ -129,7 +129,8 @@
 ### Added
 - A new About Us page, titled "About MacRae's of Homosassa", tells MacRae's history as a timeline, oldest first: 1882, 1917, 1919, 1932, the 1950s, the 1960s, 1993, 2010 and today, each on a clear glass card along a gold line
 - Its facts come from the Citrus County Chronicle's "Dynasty in paradise" (2017) and the History & Facts page on homosassaflorida.com
-- An old photo of the J.A. MacRae store sits behind the page and stays put as you scroll, on iPhones too
+- Five old photos take turns behind the page, fading from one to the next every 4 seconds, like the homepage's: the J.A. MacRae store, a 1945 postcard of Nature's Fish Bowl at Homosassa Springs, a wooden bridge, the Gator Lagoon at Homosassa Springs and MacRae's Bait House. They stay put as you scroll, on iPhones too
+- Under the introduction, the same controls as the homepage's photos pause them or step back and forth through them. The photos start paused for visitors whose device asks for reduced motion or for saving data
 - The page has its own title, description and sharing preview, and is listed in the sitemap
 
 ### Changed

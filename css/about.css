@@ -1,21 +1,20 @@
 /* =========================
-   ABOUT PAGE BACKGROUND
-   The old photo of the J.A. MacRae store stays put behind the page as you
-   scroll, so it shows through the clear glass navigation bar, timeline
-   cards and footer. Like the Menu page's photo, it sits on its own layer
-   pinned to the screen instead of using background-attachment: fixed,
-   which Safari on iPhones and iPads ignores. The layer is as tall as the
-   screen with the browser's toolbar hidden (100vh), so the photo doesn't
-   jump as the toolbar slides in and out.
-   The photo is pale, so it is shaded more than the other pages' photos,
-   to keep the white text readable. The dark brown under it shows while
-   the photo loads. On phones the photo is cropped a little left of
-   center, to keep the store's sign and front door in view.
+   ABOUT PAGE PHOTOS
+   Old photos of MacRae's and Homosassa take turns behind the page, fading
+   from one to the next (js/hero-photos.js, the homepage's photo carousel,
+   so the class names are the hero's). They stay put as you scroll, so they
+   show through the clear glass navigation bar, timeline cards and footer.
+   Like the Menu page's photo, they sit on their own layer pinned to the
+   screen instead of using background-attachment: fixed, which Safari on
+   iPhones and iPads ignores. The layer is as tall as the screen with the
+   browser's toolbar hidden (100vh), so the photos don't jump as the
+   toolbar slides in and out.
+   The photos are pale, so they are shaded more than the other pages'
+   photos, to keep the white text readable. The dark brown under them
+   shows while the first photo loads.
    ========================= */
 
-body::before {
-    content: "";
-
+.hero-photos {
     position: fixed;
     top: 0;
     left: 0;
@@ -24,23 +23,66 @@ body::before {
     width: 100%;
     height: 100vh;
 
-    background:
-        linear-gradient(
-            rgba(0,0,0,.55),
-            rgba(0,0,0,.55)
-        ),
-        url("../images/ja-macrae-store.jpg");
+    overflow: hidden;
 
     background-color: #2a2118;
+}
+
+/* The photos are stacked. The current one fades in over the previous one,
+   which stays in full view underneath until it has. */
+.hero-photo {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
 
     background-size: cover;
-    background-position: 30% 45%;
+    background-position: center;
     background-repeat: no-repeat;
+
+    opacity: 0;
+    transition: opacity 1.5s ease;      /* the same as FADE in js/hero-photos.js */
+}
+
+/* The first photo, the J.A. MacRae store, loads with the page; the script
+   loads the others. It is cropped a little left of center, to keep the
+   store's sign and front door in view on phones. */
+.hero-photo:first-child {
+    background-image: url("../images/ja-macrae-store.jpg");
+    background-position: 30% 45%;
+}
+
+.hero-photo.was-current {
+    z-index: 1;
+    opacity: 1;
+    transition: none;
+}
+
+.hero-photo.is-current {
+    z-index: 2;
+    opacity: 1;
+}
+
+/* The same shade over every photo */
+.hero-photos::after {
+    content: "";
+
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+
+    background: rgba(0,0,0,.55);
+}
+
+/* Visitors who ask for less motion see a chosen photo straight away */
+@media (prefers-reduced-motion: reduce) {
+    .hero-photo {
+        transition: none;
+    }
 }
 
 /* =========================
    ABOUT PAGE
-   Transparent, so the photo shows. Top padding keeps the introduction
+   Transparent, so the photos show. Top padding keeps the introduction
    clear of the pinned navigation bar, which holds the page title.
    ========================= */
 
@@ -50,7 +92,7 @@ body::before {
 
 /* =========================
    INTRODUCTION
-   White text straight on the photo, with the same dark halo as the glass.
+   White text straight on the photos, with the same dark halo as the glass.
    ========================= */
 
 .about-intro {
@@ -64,6 +106,97 @@ body::before {
 
     font-size: 21px;
     line-height: 1.6;
+}
+
+/* =========================
+   PHOTO CONTROLS
+   The homepage's clear glass pill, with back, pause/play and forward
+   buttons, in the middle under the introduction. It scrolls away with
+   the page; the photos keep turning.
+   ========================= */
+
+.hero-photo-controls {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+
+    width: max-content;
+    margin: 20px auto 0;
+    padding: 4px;
+
+    background: var(--glass-tint);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    border: 1px solid var(--glass-edge);
+    border-radius: 999px;
+}
+
+.hero-photo-controls[hidden] {
+    display: none;
+}
+
+/* Buttons are 32px circles, so they're easy to tap */
+.hero-photo-controls button {
+    width: 32px;
+    height: 32px;
+
+    display: grid;
+    place-items: center;
+
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+
+    background: transparent;
+    color: white;
+
+    cursor: pointer;
+}
+
+.hero-photo-controls button:hover {
+    background: rgba(255,255,255,.15);
+}
+
+.hero-photo-controls svg {
+    filter: drop-shadow(0 0 2px rgba(0,0,0,.9));
+}
+
+/* Pause and play are filled shapes; the arrows are lines */
+.hero-photo-pause svg {
+    fill: currentColor;
+}
+
+.hero-photo-previous svg,
+.hero-photo-next svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.hero-photo-pause .icon-play,
+.hero-photo-pause.is-paused .icon-pause {
+    display: none;
+}
+
+.hero-photo-pause.is-paused .icon-play {
+    display: block;
+}
+
+/* Keyboard focus: the same ring as the navigation bar */
+.hero-photo-controls button:focus-visible {
+    outline: 3px solid var(--color-accent);
+    outline-offset: 2px;
+
+    box-shadow: 0 0 0 7px rgba(11,26,41,.9);
+}
+
+/* Browsers that can't blur get a nearly solid pill */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .hero-photo-controls {
+        background: var(--glass-solid);
+    }
 }
 
 /* =========================

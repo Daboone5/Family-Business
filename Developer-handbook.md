@@ -468,8 +468,9 @@ Contains:
 •	A short introduction 
 •	One clear glass card per date, on a gold line with an orange dot beside each date (css/about.css) 
 •	A "Today" card linking to the rooms, pontoon rentals, menu and live music 
+•	Old photos taking turns behind the page, with controls under the introduction 
 To add a date, copy one <li class="timeline-entry"> in about.html and keep the list in date order. Each card's heading is an h2 that starts with the date. A card can be just a date and a title, as 1882's is; the gold rule under the title then drops away. The facts come from sources the owner chose, the Citrus County Chronicle's "Dynasty in paradise" (March 25, 2017) and the History & Facts page on homosassaflorida.com, so check any change with the owner.
-The background is an old photo of the J.A. MacRae store (images/ja-macrae-store.jpg). It is only 710×540, so a sharper scan can replace it under the same name. It sits on a layer pinned to the screen (body::before in css/about.css), shaded more than the other pages' photos because it is pale.
+Behind the page, five old photos take turns, fading from one to the next every 4 seconds: the J.A. MacRae store, a 1945 postcard of Nature's Fish Bowl at Homosassa Springs, a wooden bridge, the Gator Lagoon at Homosassa Springs and MacRae's Bait House (images/ja-macrae-store.jpg and images/about-*.jpg). It is the homepage's photo carousel, js/hero-photos.js, so the markup uses the hero's class names, and adding, removing or reordering photos works as it does there (4.7): the photos are listed in the <div class="hero-photos"> near the top of about.html, and the first is also named in css/about.css. The controls sit under the introduction and scroll away with the page; the photos keep turning. The photos sit on a layer pinned to the screen (.hero-photos in css/about.css), shaded more than the other pages' photos because they are pale. Most are small (the Bait House is 335×241, the bridge 379×500 and the store 710×540), so they look soft on large screens; sharper scans can replace them under the same names.
 ________________________________________
 marine.html
 Status:
@@ -966,7 +967,7 @@ music.js (Live Music page)
 
 marine.js (Marine Forecast page)
 
-hero-photos.js (the homepage hero's photo carousel)
+hero-photos.js (the photo carousel in the homepage's hero and behind the About page)
 As complexity increases, consider moving more, for example:
 main.js
 
@@ -1214,6 +1215,7 @@ Hero photos:
 •	To add a photo, save it in images/ as a JPEG about 2400 pixels wide, and add a line like the others to index.html with its file name in data-photo. data-position says which part of the photo to keep when the screen crops it: "70% center", for example, keeps more of the right side. To remove a photo, remove its line. The controls stay the same size however many photos there are. 
 •	The first photo loads with the page, so its file name is in css/homepage.css too (.hero-photo:first-child); change both together. 
 •	The controls at the bottom right of the hero step back and forth through the photos, or pause them. The photos also hold while the mouse is over the controls, once keyboard focus reaches them, and while the hero is out of view; they start paused for visitors whose device asks for reduced motion or for saving data. 
+•	The About page's photos use the same script, so a change to it changes both pages (see about.html in 2.6). 
 ________________________________________
 4.8 Content Sections
 Each homepage section functions independently.
@@ -1329,7 +1331,7 @@ Return to Main Website button
 To add the shared navigation and footer, copy their markup from an existing standalone page (for example livemusic.html), load css/navigation.css and css/footer.css, and load js/navigation.js before the page's own scripts.
 On standalone pages, links to homepage sections point to index.html#rooms, index.html#contact and so on.
 Mark the page's own link in both navigation lists with aria-current="page".
-Give the page a background photo that runs behind the whole page, so it shows through the clear glass bar and footer. Pin it to the screen with a body::before layer, as css/menu.css and css/about.css do, because Safari on iPhones and iPads ignores background-attachment: fixed (11.14).
+Give the page a background photo that runs behind the whole page, so it shows through the clear glass bar and footer. Pin it to the screen with a body::before layer, as css/menu.css does (css/about.css pins its photos the same way, on the .hero-photos layer), because Safari on iPhones and iPads ignores background-attachment: fixed (11.14).
 Keep the footer as the last element directly inside <body>. The body is a column at least as tall as the window (css/global.css), so on a short page the footer moves down to the bottom of the window. Because the body is a flex column, top-level sections should span the full width, as the existing ones do; a centered one (margin: 0 auto) needs a set width, or it shrinks to fit its content.
 To show the page's title in the bar, as livemusic.html, marine.html and about.html do, put a <div class="navbar-title"> holding the h1 and an optional short line under it between the logo and the desktop links. The title sizes itself to the room in the bar, and the bar and --header-height adjust on their own. Titles up to the Marine page's 34 characters fit at every screen width; a longer one would end in "…" on the narrowest phones.
 Future pages should feel like part of the same website rather than separate projects.
@@ -1591,6 +1593,7 @@ Hero photos:
 •	To add a photo, save it in images/ as a JPEG about 2400 pixels wide, and add a line like the others to index.html with its file name in data-photo. data-position says which part of the photo to keep when the screen crops it: "70% center", for example, keeps more of the right side. To remove a photo, remove its line. The controls stay the same size however many photos there are. 
 •	The first photo loads with the page, so its file name is in css/homepage.css too (.hero-photo:first-child); change both together. 
 •	The controls at the bottom right of the hero step back and forth through the photos, or pause them. The photos also hold while the mouse is over the controls, once keyboard focus reaches them, and while the hero is out of view; they start paused for visitors whose device asks for reduced motion or for saving data. 
+•	The About page's photos use the same script, so a change to it changes both pages (see about.html in 2.6). 
 ________________________________________
 4.8 Content Sections
 Each homepage section functions independently.
@@ -1706,7 +1709,7 @@ Return to Main Website button
 To add the shared navigation and footer, copy their markup from an existing standalone page (for example livemusic.html), load css/navigation.css and css/footer.css, and load js/navigation.js before the page's own scripts.
 On standalone pages, links to homepage sections point to index.html#rooms, index.html#contact and so on.
 Mark the page's own link in both navigation lists with aria-current="page".
-Give the page a background photo that runs behind the whole page, so it shows through the clear glass bar and footer. Pin it to the screen with a body::before layer, as css/menu.css and css/about.css do, because Safari on iPhones and iPads ignores background-attachment: fixed (11.14).
+Give the page a background photo that runs behind the whole page, so it shows through the clear glass bar and footer. Pin it to the screen with a body::before layer, as css/menu.css does (css/about.css pins its photos the same way, on the .hero-photos layer), because Safari on iPhones and iPads ignores background-attachment: fixed (11.14).
 Keep the footer as the last element directly inside <body>. The body is a column at least as tall as the window (css/global.css), so on a short page the footer moves down to the bottom of the window. Because the body is a flex column, top-level sections should span the full width, as the existing ones do; a centered one (margin: 0 auto) needs a set width, or it shrinks to fit its content.
 To show the page's title in the bar, as livemusic.html, marine.html and about.html do, put a <div class="navbar-title"> holding the h1 and an optional short line under it between the logo and the desktop links. The title sizes itself to the room in the bar, and the bar and --header-height adjust on their own. Titles up to the Marine page's 34 characters fit at every screen width; a longer one would end in "…" on the narrowest phones.
 Future pages should feel like part of the same website rather than separate projects.
@@ -3914,7 +3917,7 @@ Minimum browsers:
 •	Safari 
 •	Firefox 
 Primary development currently occurs using Chrome.
-Safari on iPhones and iPads ignores background-attachment: fixed. The photo scrolls with the page instead and, with background-size: cover, is stretched over the whole page. Check pages with a fixed photo on an iPhone, not just in a desktop browser's phone view. The Menu and About pages pin their photos on a fixed layer instead (body::before in css/menu.css and css/about.css). The Marine and Live Music pages and the homepage's chart section still use background-attachment: fixed.
+Safari on iPhones and iPads ignores background-attachment: fixed. The photo scrolls with the page instead and, with background-size: cover, is stretched over the whole page. Check pages with a fixed photo on an iPhone, not just in a desktop browser's phone view. The Menu and About pages pin their photos on a fixed layer instead (body::before in css/menu.css, .hero-photos in css/about.css). The Marine and Live Music pages and the homepage's chart section still use background-attachment: fixed.
 ________________________________________
 11.15 Console Testing
 Before deployment:

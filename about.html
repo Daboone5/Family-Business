@@ -134,6 +134,24 @@
 
 </div>
 
+<!-- ========================= PHOTOS =========================
+     Old photos of MacRae's and Homosassa take turns behind the page, fading
+     from one to the next, and stay put as it scrolls. It is the homepage's
+     photo carousel (js/hero-photos.js), so it uses the same class names;
+     its controls sit under the introduction.
+     The photos, in the order they show. The first, the J.A. MacRae store,
+     loads with the page (css/about.css); the script loads each of the
+     others shortly before it shows. data-position says which part of a
+     photo to keep when the screen crops it. The photos are decorative, so
+     screen readers skip them. -->
+<div class="hero-photos" aria-hidden="true">
+    <div class="hero-photo is-current" data-photo="images/ja-macrae-store.jpg"></div>
+    <div class="hero-photo" data-photo="images/about-fish-bowl-1945.jpg" data-position="60% center"></div>
+    <div class="hero-photo" data-photo="images/about-bridge.jpg" data-position="70% 60%"></div>
+    <div class="hero-photo" data-photo="images/about-gator-lagoon.jpg" data-position="center 55%"></div>
+    <div class="hero-photo" data-photo="images/about-bait-house.jpg" data-position="40% center"></div>
+</div>
+
 <!-- =========================
 ABOUT PAGE
 The page title is in the navigation bar above. An introduction, then the
@@ -146,7 +164,8 @@ headings stay in order, and it starts with the date.
 
     <!-- =========================
     INTRODUCTION
-    Sits on the photo, above the timeline.
+    Sits on the photos, above the timeline, with the photos' controls
+    under it.
     ========================= -->
     <div class="about-intro">
 
@@ -156,6 +175,22 @@ headings stay in order, and it starts with the date.
             into the fishing, boating and waterfront stop that Old Homosassa
             knows today.
         </p>
+
+        <!-- Photo controls: back, pause/play and forward, the same as the
+             homepage's. Hidden until the script runs; without it, the first
+             photo stays. -->
+        <div class="hero-photo-controls" role="group" aria-label="Photos" hidden>
+            <button type="button" class="hero-photo-previous" aria-label="Previous photo">
+                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M10.5 3 5.5 8l5 5"/></svg>
+            </button>
+            <button type="button" class="hero-photo-pause" aria-label="Pause the photos">
+                <svg class="icon-pause" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><rect x="3" y="2" width="3.5" height="12" rx="1"/><rect x="9.5" y="2" width="3.5" height="12" rx="1"/></svg>
+                <svg class="icon-play" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M4.5 2.5v11l9-5.5z"/></svg>
+            </button>
+            <button type="button" class="hero-photo-next" aria-label="Next photo">
+                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M5.5 3l5 5-5 5"/></svg>
+            </button>
+        </div>
 
     </div>
 
@@ -310,7 +345,7 @@ headings stay in order, and it starts with the date.
 
 <!-- ========================= FOOTER =========================
      The same clear glass footer on every page.
-     The store photo shows through it. -->
+     The photos show through it. -->
 <footer class="footer">
 
     <h3>MacRae's of Homosassa</h3>
@@ -330,8 +365,15 @@ headings stay in order, and it starts with the date.
 
 </footer>
 
-<!-- Slide-out menu, shared by every page -->
+<!-- =========================
+PAGE JAVASCRIPT
+The slide-out menu is run by js/navigation.js, shared by every page, and
+the photos by js/hero-photos.js, shared with the homepage's hero.
+========================= -->
+
 <script src="js/navigation.js"></script>
+
+<script src="js/hero-photos.js"></script>
 
 </body>
 </html>
