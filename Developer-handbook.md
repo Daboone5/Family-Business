@@ -2707,6 +2707,11 @@ The Tide Predictions panel starts on NOAA's Tuckers Island station (8727277), ne
 •	js/marine.js loads the chosen station's predictions, changes the credit and its NOAA link to match, and remembers the choice on the visitor's device (localStorage key marine-tide-station). 
 •	To add a station, add an option. NOAA must offer 6-minute predictions for it: in NOAA's station list, stations marked R (harmonic) do, while subordinate stations, marked S, give only high and low tides, and the panel would say tide information is unavailable. 
 •	Upriver stations rise and fall less than a foot, so where the range is under a foot the heights beside the chart have two decimals. 
+NOW label:
+The dashed NOW line marks the current time on the tide chart, with its label at the top of the line. Close to the highest high tides that spot is taken by the high tide's label, so the label moves down the line instead.
+•	buildNowMarker in js/marine.js places the label. buildTideSvg lists the space each height, each high and low tide label and each tide marker takes (takenBoxes), measuring the labels' widths in the page's font.
+•	If the top of the line comes within 3 chart units of any of them, the label moves down the line to the first spot clear of them and of the tide curve, in a small dark tag with an orange edge that keeps it readable over the light blue. The tide labels themselves never move.
+•	Otherwise the chart is drawn exactly as before.
 ________________________________________
 7.6 System Architecture
 The River Conditions Engine follows a layered architecture:

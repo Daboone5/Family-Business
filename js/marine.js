@@ -960,6 +960,102 @@ function getCurrentTideCurvePoint(chartPredictions, siteNow) {
     return null;
 }
 
+/* =========================
+   TIDE CHART LABEL SPACE
+   Where the chart's labels and tide markers sit, so the NOW label
+   can keep clear of them. Sizes are in the chart's own units, the
+   same units as its text sizes.
+========================= */
+
+function measureChartText(text, fontSize, fontWeight = "normal") {
+    if (!measureChartText.context) {
+        measureChartText.context = document.createElement("canvas").getContext("2d");
+        measureChartText.fontFamily = getComputedStyle(document.body).fontFamily || "Arial, sans-serif";
+    }
+
+    const context = measureChartText.context;
+
+    context.font = `${fontWeight} ${fontSize}px ${measureChartText.fontFamily}`;
+    return context.measureText(text).width;
+}
+
+// The space a line of chart text takes, from the top of its capitals
+// to the bottom of letters like "g"
+function getChartTextBox(text, x, baselineY, fontSize, { fontWeight = "normal", anchor = "middle" } = {}) {
+    const width = measureChartText(text, fontSize, fontWeight);
+    const left = anchor === "end" ? x - width : x - width / 2;
+
+    return {
+        left,
+        right: left + width,
+        top: baselineY - fontSize * 0.75,
+        bottom: baselineY + fontSize * 0.25
+    };
+}
+
+function boxesOverlap(a, b, gap = 0) {
+    return a.left < b.right + gap &&
+        b.left < a.right + gap &&
+        a.top < b.bottom + gap &&
+        b.top < a.bottom + gap;
+}
+
+// The dashed NOW line and its label. The label sits above the chart, at
+// the top of the line, unless a high or low tide's label or marker is in
+// the way. Then it moves down the line to the first spot clear of them
+// and of the tide curve, in a small dark tag that keeps it readable over
+// the chart and covers the dashes behind it.
+function buildNowMarker(currentX, plotTop, plotBottom, takenBoxes, points) {
+    const line = `<line x1="${currentX}" y1="${plotTop}" x2="${currentX}" y2="${plotBottom}" stroke="#F4A261" stroke-width="2" stroke-dasharray="8 6" opacity=".9"></line>`;
+    const labelAbove = getChartTextBox("NOW", currentX, plotTop - 12, 13, { fontWeight: "bold" });
+    const isClear = box => !takenBoxes.some(taken => boxesOverlap(box, taken, 3));
+
+    if (!isClear(labelAbove)) {
+        const tagWidth = labelAbove.right - labelAbove.left + 16;
+        const tagHeight = 20;
+        const tagLeft = currentX - tagWidth / 2;
+
+        // The curve's highest and lowest points under the tag, with its glow
+        const curveUnderTag = points
+            .filter(point => Math.abs(point.x - currentX) <= tagWidth / 2 + 2)
+            .map(point => point.y);
+
+        const curve = curveUnderTag.length > 0 ? {
+            left: tagLeft,
+            right: tagLeft + tagWidth,
+            top: Math.min(...curveUnderTag) - 7,
+            bottom: Math.max(...curveUnderTag) + 7
+        } : null;
+
+        for (let tagTop = plotTop + 4; tagTop + tagHeight <= plotBottom - 4; tagTop += 2) {
+            const tag = {
+                left: tagLeft,
+                right: tagLeft + tagWidth,
+                top: tagTop,
+                bottom: tagTop + tagHeight
+            };
+
+            if (isClear(tag) && !(curve && boxesOverlap(tag, curve))) {
+                return `
+        ${line}
+        <rect x="${tagLeft}" y="${tagTop}" width="${tagWidth}" height="${tagHeight}" rx="${tagHeight / 2}" fill="rgba(23,16,47,.88)" stroke="#F4A261" stroke-width="1.5"></rect>
+        <text x="${currentX}" y="${tagTop + 14.5}" text-anchor="middle" font-size="13" font-weight="bold" fill="#F4A261">
+            NOW
+        </text>
+    `;
+            }
+        }
+    }
+
+    // Nothing in the way, or nowhere clear lower down
+    return `
+        ${line}
+        <text x="${currentX}" y="${plotTop - 12}" text-anchor="middle" font-size="13" font-weight="bold" fill="#F4A261">
+            NOW
+        </text>
+    `;
+}
+
 function buildTideSvg(predictions, highLowPredictions = [], sunTimes = null, stationName = DEFAULT_TIDE_STATION.name) {
     const width = 1100;
     const height = 520;
@@ -1091,9 +1187,17 @@ function buildTideSvg(predictions, highLowPredictions = [], sunTimes = null, sta
     const gridDecimals = max - min < 1 ? 2 : 1;
     const gridLabelX = padding - (gridDecimals === 2 ? 6 : 10);
 
+    // Where the heights, the high and low tide labels and their markers
+    // sit, so the NOW label can keep clear of them
+    const takenBoxes = [];
+
     const gridLines = Array.from({ length: gridCount + 1 }, (_, index) => {
         const value = min + ((max - min) / gridCount) * index;
         const y = yScale(value);
+
+        takenBoxes.push(
+            getChartTextBox(`${value.toFixed(gridDecimals)} ft`, gridLabelX, y + 4, 12, { anchor: "end" })
+        );
 
         return `
             <line x1="${padding}" y1="${y}" x2="${width - padding}" y2="${y}" stroke="rgba(255,255,255,.16)" stroke-width="1"></line>
@@ -1134,6 +1238,17 @@ function buildTideSvg(predictions, highLowPredictions = [], sunTimes = null, sta
         const markerGlow = isNextTide ? "rgba(255,208,138,.55)" : "rgba(244,162,97,.35)";
         const labelWeight = isNextTide ? "700" : "400";
 
+        takenBoxes.push(
+            getChartTextBox(`${type} Tide`, pointX, pointY - 45, 13, { fontWeight: labelWeight }),
+            getChartTextBox(time, pointX, pointY - 27, 12),
+            {
+                left: pointX - markerGlowRadius - 1,
+                right: pointX + markerGlowRadius + 1,
+                top: pointY - markerGlowRadius - 1,
+                bottom: pointY + markerGlowRadius + 1
+            }
+        );
+
         return `
             <text x="${pointX}" y="${pointY - 45}" text-anchor="middle" font-size="13" font-weight="${labelWeight}" fill="white">
                 ${type} Tide
@@ -1148,12 +1263,9 @@ function buildTideSvg(predictions, highLowPredictions = [], sunTimes = null, sta
         `;
     }).join("");
 
-    const currentMarker = showCurrentMarker ? `
-        <line x1="${currentX}" y1="${plotTop}" x2="${currentX}" y2="${plotBottom}" stroke="#F4A261" stroke-width="2" stroke-dasharray="8 6" opacity=".9"></line>
-        <text x="${currentX}" y="${plotTop - 12}" text-anchor="middle" font-size="13" font-weight="bold" fill="#F4A261">
-            NOW
-        </text>
-    ` : "";
+    const currentMarker = showCurrentMarker
+        ? buildNowMarker(currentX, plotTop, plotBottom, takenBoxes, points)
+        : "";
 
     return `
         <svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Tide chart for ${escapeHtml(stationName)}">

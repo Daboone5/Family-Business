@@ -128,3 +128,9 @@
 
 ### Fixed
 - When NOAA can't be reached, the current tide says it's unavailable, instead of "Loading current tide status..." staying up
+
+## v1.11 – NOW Label Kept Clear of the High Tides
+
+### Fixed
+- On the Marine Forecast page's tide chart, the orange NOW label no longer sits on top of a high tide's time when the time is close to one of the highest tides. It moves down its dashed line to the first clear spot, usually just under the high tide, in a small dark tag that keeps it readable over the chart. The high tide labels stay where they are
+- The rest of the time the chart is unchanged, with NOW at the top of its line
