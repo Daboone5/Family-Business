@@ -134,3 +134,11 @@
 ### Fixed
 - On the Marine Forecast page's tide chart, the orange NOW label no longer sits on top of a high tide's time when the time is close to one of the highest tides. It moves down its dashed line to the first clear spot, usually just under the high tide, in a small dark tag that keeps it readable over the chart. The high tide labels stay where they are
 - The rest of the time the chart is unchanged, with NOW at the top of its line
+
+## v1.12 – Faster Hero Photos
+
+### Changed
+- The homepage's photos change every 4 seconds instead of every 6, still fading from one to the next over 1.5 seconds
+
+### Fixed
+- A photo that is slow to load no longer jumps in a moment after the one before it, when the arrows were used while it loaded. Changing photos faster made this more likely
