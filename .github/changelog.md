@@ -115,3 +115,16 @@
 
 ### Fixed
 - On iPhones and iPads the Menu page's photo now stays put behind the page as you scroll, as it does on other phones and computers. Safari ignores the setting the page used for this, so it stretched the photo over the whole page, blurred and blocky, with the bright part of the sunset behind the middle of the menu
+
+## Unreleased – Tide Stations on the Marine Page
+
+### Added
+- The Marine Forecast page's Tide Predictions panel has a Tide station list, so visitors can see the tides at other NOAA stations near MacRae's: Halls River Bridge, Mason Creek and Tuckers Island on the Homosassa; Ozello, Ozello North, Dixie Bay, Kings Bay, Twin Rivers Marina, Mangrove Point and Shell Island to the north; and Chassahowitzka River and Johns Island to the south
+- The current tide, the next tide, the chart and the NOAA credit under it all change to the chosen station, and the page remembers the choice on that phone or computer for the next visit
+- Tuckers Island, near the river mouth, is still shown until a visitor picks another station
+
+### Changed
+- Where a station's tide rises and falls less than a foot (Halls River Bridge, Ozello and Chassahowitzka River), the heights beside the chart have two decimals, so they step evenly
+
+### Fixed
+- When NOAA can't be reached, the current tide says it's unavailable, instead of "Loading current tide status..." staying up

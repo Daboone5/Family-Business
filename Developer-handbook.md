@@ -2701,6 +2701,12 @@ Marine conditions at the river mouth more accurately represent the environment e
 Future UI text should clearly communicate this by displaying a subtitle such as:
 Forecast for the Mouth of the Homosassa River
 This avoids ambiguity while reinforcing the marine focus of the feature.
+Tide stations:
+The Tide Predictions panel starts on NOAA's Tuckers Island station (8727277), near the river mouth, for the same reason. Visitors can pick another nearby NOAA tide station from the Tide station list above the current tide, for example Halls River Bridge (8727293), the closest to MacRae's.
+•	The list is in marine.html. Each option's value is the NOAA station ID, its text is a short name that fits across the narrowest phones, and data-name holds NOAA's full name for the credit under the chart. 
+•	js/marine.js loads the chosen station's predictions, changes the credit and its NOAA link to match, and remembers the choice on the visitor's device (localStorage key marine-tide-station). 
+•	To add a station, add an option. NOAA must offer 6-minute predictions for it: in NOAA's station list, stations marked R (harmonic) do, while subordinate stations, marked S, give only high and low tides, and the panel would say tide information is unavailable. 
+•	Upriver stations rise and fall less than a foot, so where the range is under a foot the heights beside the chart have two decimals. 
 ________________________________________
 7.6 System Architecture
 The River Conditions Engine follows a layered architecture:

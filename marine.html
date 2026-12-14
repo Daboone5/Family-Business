@@ -201,9 +201,40 @@
 
                     <div class="marine-panel-inner">
 
-                        <p class="marine-card-intro">
-                            Tide chart for Tuckers Island, Homosassa River.
-                        </p>
+                        <!-- Tide station list. Each option's value is a NOAA tide
+                             station's ID, and js/marine.js shows the chosen station's
+                             tides and remembers the choice on this device. Tuckers
+                             Island, near the river mouth, is shown until a visitor
+                             picks another. Each group starts nearest MacRae's.
+                             The list shows short names, which fit across the
+                             narrowest phones; data-name holds NOAA's full name,
+                             for the line under the chart. -->
+                        <div class="tide-station-picker">
+
+                            <label for="tide-station" class="marine-label">Tide station</label>
+
+                            <select id="tide-station" class="tide-station-select">
+                                <optgroup label="Homosassa">
+                                    <option value="8727293" data-name="Halls River Bridge, Homosassa River">Halls River Bridge</option>
+                                    <option value="8727274" data-name="Mason Creek, Homosassa Bay">Mason Creek</option>
+                                    <option value="8727277" data-name="Tuckers Island, Homosassa River" selected>Tuckers Island</option>
+                                </optgroup>
+                                <optgroup label="North: Ozello and Crystal River">
+                                    <option value="8727306" data-name="Ozello, St. Martins River">Ozello</option>
+                                    <option value="8727328" data-name="Ozello North, Crystal Bay">Ozello North</option>
+                                    <option value="8727336" data-name="Dixie Bay, Salt River, Crystal Bay">Dixie Bay</option>
+                                    <option value="8727343" data-name="Kings Bay, Crystal River">Kings Bay</option>
+                                    <option value="8727348" data-name="Twin Rivers Marina, Crystal River">Twin Rivers Marina</option>
+                                    <option value="8727333" data-name="Mangrove Point, Crystal Bay">Mangrove Point</option>
+                                    <option value="8727359" data-name="Shell Island, North End">Shell Island</option>
+                                </optgroup>
+                                <optgroup label="South: Chassahowitzka">
+                                    <option value="8727246" data-name="Chassahowitzka, Chassahowitzka River">Chassahowitzka River</option>
+                                    <option value="8727235" data-name="Johns Island, Chassahowitzka Bay">Johns Island</option>
+                                </optgroup>
+                            </select>
+
+                        </div>
 
                         <div id="current-tide-status" class="current-tide-status">
                             Loading current tide status...
@@ -217,15 +248,18 @@
                             Loading tide chart...
                         </div>
 
+                        <!-- js/marine.js changes the link and the station
+                             to match the Tide station list -->
                         <p class="tide-data-source">
                             Data provided by
                             <a
+                                id="tide-station-link"
                                 href="https://tidesandcurrents.noaa.gov/stationhome.html?id=8727277"
                                 target="_blank"
                                 rel="noopener noreferrer">
                                 NOAA CO-OPS
                             </a>
-                            &bull; Station 8727277 (Tuckers Island, Homosassa River)
+                            &bull; <span id="tide-station-credit">Station 8727277 (Tuckers Island, Homosassa River)</span>
                         </p>
 
                     </div>
