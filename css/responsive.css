@@ -247,6 +247,11 @@
         font-size: 16px;
     }
 
+    /* The same size as the card's other orange labels */
+    .tide-station-picker .marine-label {
+        font-size: 16px;
+    }
+
     .tide-status-main {
         grid-template-columns: 1fr;
     }

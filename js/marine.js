@@ -576,10 +576,112 @@ function getMarineNarrative(todaySummary, boatingOutlook, windSpeed) {
 }
 
 /* =========================
+   TIDE STATIONS
+   The Tide station list in marine.html holds NOAA tide stations
+   near MacRae's; each option's value is the station's ID, and a
+   data-name gives the full name where the list shows a short one.
+   The visitor's choice is remembered on this device.
+========================= */
+
+const DEFAULT_TIDE_STATION = {
+    id: "8727277",
+    name: "Tuckers Island, Homosassa River"
+};
+
+const TIDE_STATION_STORAGE_KEY = "marine-tide-station";
+
+function getSelectedTideStation() {
+    const select = document.getElementById("tide-station");
+    const option = select ? select.options[select.selectedIndex] : null;
+
+    if (!option) {
+        return DEFAULT_TIDE_STATION;
+    }
+
+    return {
+        id: option.value,
+        name: option.dataset.name || option.textContent.trim()
+    };
+}
+
+// The NOAA link and the station named under the chart
+function showTideStationCredit(station) {
+    const link = document.getElementById("tide-station-link");
+    const credit = document.getElementById("tide-station-credit");
+
+    if (link) {
+        link.href = `https://tidesandcurrents.noaa.gov/stationhome.html?id=${encodeURIComponent(station.id)}`;
+    }
+
+    if (credit) {
+        credit.textContent = `Station ${station.id} (${station.name})`;
+    }
+}
+
+function initializeTideStationPicker() {
+    const select = document.getElementById("tide-station");
+
+    if (!select) {
+        return;
+    }
+
+    let savedStation = null;
+
+    try {
+        savedStation = localStorage.getItem(TIDE_STATION_STORAGE_KEY);
+    } catch (error) {
+        // Storage is turned off, so the list starts on its default station
+    }
+
+    // A station no longer on the list is ignored
+    if (savedStation && Array.from(select.options).some(option => option.value === savedStation)) {
+        select.value = savedStation;
+    }
+
+    showTideStationCredit(getSelectedTideStation());
+
+    select.addEventListener("change", () => {
+        const station = getSelectedTideStation();
+
+        try {
+            localStorage.setItem(TIDE_STATION_STORAGE_KEY, station.id);
+        } catch (error) {
+            // Storage is turned off, so the choice isn't kept for the next visit
+        }
+
+        showTideStationCredit(station);
+        loadTideChart({ stationChanged: true });
+    });
+}
+
+/* =========================
    NOAA TIDE CHART
 ========================= */
 
-async function loadTideChart() {
+// Counts tide loads, so a slow answer for a station the visitor has since
+// changed from can't replace the tides of the one they picked after it
+let latestTideLoad = 0;
+
+function escapeHtml(text) {
+    return String(text)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+}
+
+// Clears the current tide too, so it can't show another station's
+function showTidesUnavailable(tideStatusCard, tideChart, message) {
+    if (tideStatusCard) {
+        tideStatusCard.innerHTML = "<p>The current tide is unavailable right now.</p>";
+    }
+
+    tideChart.innerHTML = `<p>${message}</p>`;
+
+    updateMarinePanelHeights();
+}
+
+async function loadTideChart({ stationChanged = false } = {}) {
     const tideChart = document.getElementById("tide-chart");
     const tideStatusCard = document.getElementById("current-tide-status");
 
@@ -587,7 +689,16 @@ async function loadTideChart() {
         return;
     }
 
-    const station = "8727277";
+    const tideCard = tideChart.closest(".tide-card");
+    const thisLoad = ++latestTideLoad;
+    const isLatestLoad = () => thisLoad === latestTideLoad;
+
+    // The last station's tides fade while the new one's load
+    if (stationChanged && tideCard) {
+        tideCard.classList.add("is-loading-station");
+    }
+
+    const station = getSelectedTideStation();
     const today = new Date();
 
     const baseUrl =
@@ -597,7 +708,7 @@ async function loadTideChart() {
         `&begin_date=${formatNoaaDate(today)}` +
         `&end_date=${formatNoaaDate(today, 1)}` +
         "&datum=MLLW" +
-        `&station=${station}` +
+        `&station=${encodeURIComponent(station.id)}` +
         "&time_zone=lst_ldt" +
         "&units=english" +
         "&format=json";
@@ -615,11 +726,20 @@ async function loadTideChart() {
         const smoothData = await smoothResponse.json();
         const highLowData = await highLowResponse.json();
 
+        // The visitor picked another station while these loaded
+        if (!isLatestLoad()) {
+            return;
+        }
+
         const smoothPredictions = smoothData.predictions;
         const highLowPredictions = highLowData.predictions || [];
 
         if (!smoothPredictions || smoothPredictions.length === 0) {
-            tideChart.innerHTML = "<p>Tide information is temporarily unavailable.</p>";
+            showTidesUnavailable(
+                tideStatusCard,
+                tideChart,
+                "Tide information is temporarily unavailable."
+            );
             return;
         }
 
@@ -658,17 +778,26 @@ async function loadTideChart() {
         tideChart.innerHTML = buildTideSvg(
             smoothPredictions,
             highLowPredictions,
-            sunTimes
+            sunTimes,
+            station.name
         );
 
         updateMarinePanelHeights();
 
     } catch (error) {
-        tideChart.innerHTML = `
-            <p>
-                Unable to load NOAA tide predictions.
-            </p>
-        `;
+        if (!isLatestLoad()) {
+            return;
+        }
+
+        showTidesUnavailable(
+            tideStatusCard,
+            tideChart,
+            "Unable to load NOAA tide predictions."
+        );
+    } finally {
+        if (isLatestLoad() && tideCard) {
+            tideCard.classList.remove("is-loading-station");
+        }
     }
 }
 
@@ -831,7 +960,7 @@ function getCurrentTideCurvePoint(chartPredictions, siteNow) {
     return null;
 }
 
-function buildTideSvg(predictions, highLowPredictions = [], sunTimes = null) {
+function buildTideSvg(predictions, highLowPredictions = [], sunTimes = null, stationName = DEFAULT_TIDE_STATION.name) {
     const width = 1100;
     const height = 520;
     const padding = 40;
@@ -956,14 +1085,20 @@ function buildTideSvg(predictions, highLowPredictions = [], sunTimes = null) {
 
     const gridCount = 4;
 
+    // Where the tide rises and falls less than a foot, as at the upriver
+    // stations, the heights get two decimals, so they step evenly. Those
+    // longer labels sit a little nearer the axis, to stay inside the chart.
+    const gridDecimals = max - min < 1 ? 2 : 1;
+    const gridLabelX = padding - (gridDecimals === 2 ? 6 : 10);
+
     const gridLines = Array.from({ length: gridCount + 1 }, (_, index) => {
         const value = min + ((max - min) / gridCount) * index;
         const y = yScale(value);
 
         return `
             <line x1="${padding}" y1="${y}" x2="${width - padding}" y2="${y}" stroke="rgba(255,255,255,.16)" stroke-width="1"></line>
-            <text x="${padding - 10}" y="${y + 4}" text-anchor="end" font-size="12" fill="rgba(255,255,255,.7)">
-                ${value.toFixed(1)} ft
+            <text x="${gridLabelX}" y="${y + 4}" text-anchor="end" font-size="12" fill="rgba(255,255,255,.7)">
+                ${value.toFixed(gridDecimals)} ft
             </text>
         `;
     }).join("");
@@ -1021,7 +1156,7 @@ function buildTideSvg(predictions, highLowPredictions = [], sunTimes = null) {
     ` : "";
 
     return `
-        <svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Tide chart for Tuckers Island Homosassa River">
+        <svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Tide chart for ${escapeHtml(stationName)}">
 
             <defs>
                 <linearGradient id="tideFill" x1="0" y1="0" x2="0" y2="1">
@@ -1358,6 +1493,7 @@ function startMarineAutoRefresh() {
 ========================= */
 
 initializeMarineCollapsiblePanels();
+initializeTideStationPicker();
 
 refreshMarineDashboard();
 startMarineAutoRefresh();
