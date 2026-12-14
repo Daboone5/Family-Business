@@ -576,10 +576,112 @@ function getMarineNarrative(todaySummary, boatingOutlook, windSpeed) {
 }
 
 /* =========================
+   TIDE STATIONS
+   The Tide station list in marine.html holds NOAA tide stations
+   near MacRae's; each option's value is the station's ID, and a
+   data-name gives the full name where the list shows a short one.
+   The visitor's choice is remembered on this device.
+========================= */
+
+const DEFAULT_TIDE_STATION = {
+    id: "8727277",
+    name: "Tuckers Island, Homosassa River"
+};
+
+const TIDE_STATION_STORAGE_KEY = "marine-tide-station";
+
+function getSelectedTideStation() {
+    const select = document.getElementById("tide-station");
+    const option = select ? select.options[select.selectedIndex] : null;
+
+    if (!option) {
+        return DEFAULT_TIDE_STATION;
+    }
+
+    return {
+        id: option.value,
+        name: option.dataset.name || option.textContent.trim()
+    };
+}
+
+// The NOAA link and the station named under the chart
+function showTideStationCredit(station) {
+    const link = document.getElementById("tide-station-link");
+    const credit = document.getElementById("tide-station-credit");
+
+    if (link) {
+        link.href = `https://tidesandcurrents.noaa.gov/stationhome.html?id=${encodeURIComponent(station.id)}`;
+    }
+
+    if (credit) {
+        credit.textContent = `Station ${station.id} (${station.name})`;
+    }
+}
+
+function initializeTideStationPicker() {
+    const select = document.getElementById("tide-station");
+
+    if (!select) {
+        return;
+    }
+
+    let savedStation = null;
+
+    try {
+        savedStation = localStorage.getItem(TIDE_STATION_STORAGE_KEY);
+    } catch (error) {
+        // Storage is turned off, so the list starts on its default station
+    }
+
+    // A station no longer on the list is ignored
+    if (savedStation && Array.from(select.options).some(option => option.value === savedStation)) {
+        select.value = savedStation;
+    }
+
+    showTideStationCredit(getSelectedTideStation());
+
+    select.addEventListener("change", () => {
+        const station = getSelectedTideStation();
+
+        try {
+            localStorage.setItem(TIDE_STATION_STORAGE_KEY, station.id);
+        } catch (error) {
+            // Storage is turned off, so the choice isn't kept for the next visit
+        }
+
+        showTideStationCredit(station);
+        loadTideChart({ stationChanged: true });
+    });
+}
+
+/* =========================
    NOAA TIDE CHART
 ========================= */
 
-async function loadTideChart() {
+// Counts tide loads, so a slow answer for a station the visitor has since
+// changed from can't replace the tides of the one they picked after it
+let latestTideLoad = 0;
+
+function escapeHtml(text) {
+    return String(text)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+}
+
+// Clears the current tide too, so it can't show another station's
+function showTidesUnavailable(tideStatusCard, tideChart, message) {
+    if (tideStatusCard) {
+        tideStatusCard.innerHTML = "<p>The current tide is unavailable right now.</p>";
+    }
+
+    tideChart.innerHTML = `<p>${message}</p>`;
+
+    updateMarinePanelHeights();
+}
+
+async function loadTideChart({ stationChanged = false } = {}) {
     const tideChart = document.getElementById("tide-chart");
     const tideStatusCard = document.getElementById("current-tide-status");
 
@@ -587,7 +689,16 @@ async function loadTideChart() {
         return;
     }
 
-    const station = "8727277";
+    const tideCard = tideChart.closest(".tide-card");
+    const thisLoad = ++latestTideLoad;
+    const isLatestLoad = () => thisLoad === latestTideLoad;
+
+    // The last station's tides fade while the new one's load
+    if (stationChanged && tideCard) {
+        tideCard.classList.add("is-loading-station");
+    }
+
+    const station = getSelectedTideStation();
     const today = new Date();
 
     const baseUrl =
@@ -597,7 +708,7 @@ async function loadTideChart() {
         `&begin_date=${formatNoaaDate(today)}` +
         `&end_date=${formatNoaaDate(today, 1)}` +
         "&datum=MLLW" +
-        `&station=${station}` +
+        `&station=${encodeURIComponent(station.id)}` +
         "&time_zone=lst_ldt" +
         "&units=english" +
         "&format=json";
@@ -615,11 +726,20 @@ async function loadTideChart() {
         const smoothData = await smoothResponse.json();
         const highLowData = await highLowResponse.json();
 
+        // The visitor picked another station while these loaded
+        if (!isLatestLoad()) {
+            return;
+        }
+
         const smoothPredictions = smoothData.predictions;
         const highLowPredictions = highLowData.predictions || [];
 
         if (!smoothPredictions || smoothPredictions.length === 0) {
-            tideChart.innerHTML = "<p>Tide information is temporarily unavailable.</p>";
+            showTidesUnavailable(
+                tideStatusCard,
+                tideChart,
+                "Tide information is temporarily unavailable."
+            );
             return;
         }
 
@@ -658,17 +778,26 @@ async function loadTideChart() {
         tideChart.innerHTML = buildTideSvg(
             smoothPredictions,
             highLowPredictions,
-            sunTimes
+            sunTimes,
+            station.name
         );
 
         updateMarinePanelHeights();
 
     } catch (error) {
-        tideChart.innerHTML = `
-            <p>
-                Unable to load NOAA tide predictions.
-            </p>
-        `;
+        if (!isLatestLoad()) {
+            return;
+        }
+
+        showTidesUnavailable(
+            tideStatusCard,
+            tideChart,
+            "Unable to load NOAA tide predictions."
+        );
+    } finally {
+        if (isLatestLoad() && tideCard) {
+            tideCard.classList.remove("is-loading-station");
+        }
     }
 }
 
@@ -831,7 +960,103 @@ function getCurrentTideCurvePoint(chartPredictions, siteNow) {
     return null;
 }
 
-function buildTideSvg(predictions, highLowPredictions = [], sunTimes = null) {
+/* =========================
+   TIDE CHART LABEL SPACE
+   Where the chart's labels and tide markers sit, so the NOW label
+   can keep clear of them. Sizes are in the chart's own units, the
+   same units as its text sizes.
+========================= */
+
+function measureChartText(text, fontSize, fontWeight = "normal") {
+    if (!measureChartText.context) {
+        measureChartText.context = document.createElement("canvas").getContext("2d");
+        measureChartText.fontFamily = getComputedStyle(document.body).fontFamily || "Arial, sans-serif";
+    }
+
+    const context = measureChartText.context;
+
+    context.font = `${fontWeight} ${fontSize}px ${measureChartText.fontFamily}`;
+    return context.measureText(text).width;
+}
+
+// The space a line of chart text takes, from the top of its capitals
+// to the bottom of letters like "g"
+function getChartTextBox(text, x, baselineY, fontSize, { fontWeight = "normal", anchor = "middle" } = {}) {
+    const width = measureChartText(text, fontSize, fontWeight);
+    const left = anchor === "end" ? x - width : x - width / 2;
+
+    return {
+        left,
+        right: left + width,
+        top: baselineY - fontSize * 0.75,
+        bottom: baselineY + fontSize * 0.25
+    };
+}
+
+function boxesOverlap(a, b, gap = 0) {
+    return a.left < b.right + gap &&
+        b.left < a.right + gap &&
+        a.top < b.bottom + gap &&
+        b.top < a.bottom + gap;
+}
+
+// The dashed NOW line and its label. The label sits above the chart, at
+// the top of the line, unless a high or low tide's label or marker is in
+// the way. Then it moves down the line to the first spot clear of them
+// and of the tide curve, in a small dark tag that keeps it readable over
+// the chart and covers the dashes behind it.
+function buildNowMarker(currentX, plotTop, plotBottom, takenBoxes, points) {
+    const line = `<line x1="${currentX}" y1="${plotTop}" x2="${currentX}" y2="${plotBottom}" stroke="#F4A261" stroke-width="2" stroke-dasharray="8 6" opacity=".9"></line>`;
+    const labelAbove = getChartTextBox("NOW", currentX, plotTop - 12, 13, { fontWeight: "bold" });
+    const isClear = box => !takenBoxes.some(taken => boxesOverlap(box, taken, 3));
+
+    if (!isClear(labelAbove)) {
+        const tagWidth = labelAbove.right - labelAbove.left + 16;
+        const tagHeight = 20;
+        const tagLeft = currentX - tagWidth / 2;
+
+        // The curve's highest and lowest points under the tag, with its glow
+        const curveUnderTag = points
+            .filter(point => Math.abs(point.x - currentX) <= tagWidth / 2 + 2)
+            .map(point => point.y);
+
+        const curve = curveUnderTag.length > 0 ? {
+            left: tagLeft,
+            right: tagLeft + tagWidth,
+            top: Math.min(...curveUnderTag) - 7,
+            bottom: Math.max(...curveUnderTag) + 7
+        } : null;
+
+        for (let tagTop = plotTop + 4; tagTop + tagHeight <= plotBottom - 4; tagTop += 2) {
+            const tag = {
+                left: tagLeft,
+                right: tagLeft + tagWidth,
+                top: tagTop,
+                bottom: tagTop + tagHeight
+            };
+
+            if (isClear(tag) && !(curve && boxesOverlap(tag, curve))) {
+                return `
+        ${line}
+        <rect x="${tagLeft}" y="${tagTop}" width="${tagWidth}" height="${tagHeight}" rx="${tagHeight / 2}" fill="rgba(23,16,47,.88)" stroke="#F4A261" stroke-width="1.5"></rect>
+        <text x="${currentX}" y="${tagTop + 14.5}" text-anchor="middle" font-size="13" font-weight="bold" fill="#F4A261">
+            NOW
+        </text>
+    `;
+            }
+        }
+    }
+
+    // Nothing in the way, or nowhere clear lower down
+    return `
+        ${line}
+        <text x="${currentX}" y="${plotTop - 12}" text-anchor="middle" font-size="13" font-weight="bold" fill="#F4A261">
+            NOW
+        </text>
+    `;
+}
+
+function buildTideSvg(predictions, highLowPredictions = [], sunTimes = null, stationName = DEFAULT_TIDE_STATION.name) {
     const width = 1100;
     const height = 520;
     const padding = 40;
@@ -956,14 +1181,28 @@ function buildTideSvg(predictions, highLowPredictions = [], sunTimes = null) {
 
     const gridCount = 4;
 
+    // Where the tide rises and falls less than a foot, as at the upriver
+    // stations, the heights get two decimals, so they step evenly. Those
+    // longer labels sit a little nearer the axis, to stay inside the chart.
+    const gridDecimals = max - min < 1 ? 2 : 1;
+    const gridLabelX = padding - (gridDecimals === 2 ? 6 : 10);
+
+    // Where the heights, the high and low tide labels and their markers
+    // sit, so the NOW label can keep clear of them
+    const takenBoxes = [];
+
     const gridLines = Array.from({ length: gridCount + 1 }, (_, index) => {
         const value = min + ((max - min) / gridCount) * index;
         const y = yScale(value);
 
+        takenBoxes.push(
+            getChartTextBox(`${value.toFixed(gridDecimals)} ft`, gridLabelX, y + 4, 12, { anchor: "end" })
+        );
+
         return `
             <line x1="${padding}" y1="${y}" x2="${width - padding}" y2="${y}" stroke="rgba(255,255,255,.16)" stroke-width="1"></line>
-            <text x="${padding - 10}" y="${y + 4}" text-anchor="end" font-size="12" fill="rgba(255,255,255,.7)">
-                ${value.toFixed(1)} ft
+            <text x="${gridLabelX}" y="${y + 4}" text-anchor="end" font-size="12" fill="rgba(255,255,255,.7)">
+                ${value.toFixed(gridDecimals)} ft
             </text>
         `;
     }).join("");
@@ -999,6 +1238,17 @@ function buildTideSvg(predictions, highLowPredictions = [], sunTimes = null) {
         const markerGlow = isNextTide ? "rgba(255,208,138,.55)" : "rgba(244,162,97,.35)";
         const labelWeight = isNextTide ? "700" : "400";
 
+        takenBoxes.push(
+            getChartTextBox(`${type} Tide`, pointX, pointY - 45, 13, { fontWeight: labelWeight }),
+            getChartTextBox(time, pointX, pointY - 27, 12),
+            {
+                left: pointX - markerGlowRadius - 1,
+                right: pointX + markerGlowRadius + 1,
+                top: pointY - markerGlowRadius - 1,
+                bottom: pointY + markerGlowRadius + 1
+            }
+        );
+
         return `
             <text x="${pointX}" y="${pointY - 45}" text-anchor="middle" font-size="13" font-weight="${labelWeight}" fill="white">
                 ${type} Tide
@@ -1013,15 +1263,12 @@ function buildTideSvg(predictions, highLowPredictions = [], sunTimes = null) {
         `;
     }).join("");
 
-    const currentMarker = showCurrentMarker ? `
-        <line x1="${currentX}" y1="${plotTop}" x2="${currentX}" y2="${plotBottom}" stroke="#F4A261" stroke-width="2" stroke-dasharray="8 6" opacity=".9"></line>
-        <text x="${currentX}" y="${plotTop - 12}" text-anchor="middle" font-size="13" font-weight="bold" fill="#F4A261">
-            NOW
-        </text>
-    ` : "";
+    const currentMarker = showCurrentMarker
+        ? buildNowMarker(currentX, plotTop, plotBottom, takenBoxes, points)
+        : "";
 
     return `
-        <svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Tide chart for Tuckers Island Homosassa River">
+        <svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Tide chart for ${escapeHtml(stationName)}">
 
             <defs>
                 <linearGradient id="tideFill" x1="0" y1="0" x2="0" y2="1">
@@ -1358,6 +1605,7 @@ function startMarineAutoRefresh() {
 ========================= */
 
 initializeMarineCollapsiblePanels();
+initializeTideStationPicker();
 
 refreshMarineDashboard();
 startMarineAutoRefresh();

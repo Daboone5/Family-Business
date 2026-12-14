@@ -452,6 +452,84 @@ body {
 }
 
 /* =========================
+   TIDE STATION LIST
+   The nearby NOAA tide stations, above the current tide: a
+   see-through box like the others on the clear card, with an
+   orange arrow like the panel titles' (js/marine.js loads the
+   chosen station's tides).
+========================= */
+
+.tide-station-picker {
+    margin-bottom: 25px;
+}
+
+/* The same size as the card's other orange labels, which are
+   paragraphs (.marine-card p; smaller on phones, responsive.css) */
+.tide-station-picker .marine-label {
+    display: block;
+    font-size: 18px;
+    line-height: 1.7;
+}
+
+.tide-station-select {
+    /* The browser's own arrow gives way to the orange one */
+    -webkit-appearance: none;
+    appearance: none;
+
+    width: 100%;
+    max-width: 440px;
+
+    background-color: rgba(255,255,255,.08);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%23F4A261' stroke-width='2'/%3E%3C/svg%3E");
+    background-position: right 16px center;
+    background-repeat: no-repeat;
+
+    border: 1px solid rgba(255,255,255,.16);
+    border-radius: var(--radius-medium);
+
+    color: white;
+    font: inherit;
+    font-size: 17px;              /* 16px or more, so iPhones don't zoom in on it */
+    line-height: 1.3;
+
+    /* Form controls don't take the card's halo, so it's set here too */
+    text-shadow: var(--glass-text-halo);
+
+    padding: 12px 42px 12px 14px;
+    cursor: pointer;
+
+    /* Where the browser draws the open list, it's dark with light text */
+    color-scheme: dark;
+}
+
+.tide-station-select:hover {
+    border-color: rgba(141,227,255,.45);
+}
+
+.tide-station-select:focus-visible {
+    outline: 2px solid #8DE3FF;
+    outline-offset: 3px;
+}
+
+/* Windows draws the open list in these colors */
+.tide-station-select option,
+.tide-station-select optgroup {
+    background-color: #17102F;    /* --color-dark */
+    color: white;
+}
+
+/* While another station's tides load, the last one's fade */
+.tide-card .current-tide-status,
+.tide-card .tide-chart {
+    transition: opacity .2s ease;
+}
+
+.tide-card.is-loading-station .current-tide-status,
+.tide-card.is-loading-station .tide-chart {
+    opacity: .45;
+}
+
+/* =========================
    CURRENT TIDE STATUS
 ========================= */
 
