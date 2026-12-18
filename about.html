@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+
+        <!-- Character encoding -->
+        <meta charset="UTF-8">
+
+        <!-- Mobile responsiveness -->
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+        <!-- Primary SEO -->
+        <title>About MacRae's of Homosassa | Our History on the Homosassa River</title>
+
+        <meta name="description"
+            content="The history of MacRae's of Homosassa, from J.A. and Mary Isabell MacRae's general store in 1917 to today's riverfront motel, marina and tiki bar.">
+
+        <meta name="author" content="MacRae's of Homosassa">
+
+        <meta name="robots" content="index, follow">
+
+        <meta name="theme-color" content="#17324D">
+
+        <!-- Open Graph (Facebook, Messenger, LinkedIn, Discord, etc.) -->
+        <meta property="og:type" content="website">
+
+        <meta property="og:title"
+            content="About MacRae's of Homosassa">
+
+        <meta property="og:description"
+            content="More than a century on the Homosassa River: the history of MacRae's of Homosassa, from a general store opened in 1917 to today's riverfront motel, marina and tiki bar.">
+
+        <meta property="og:url"
+            content="https://macraesofhomosassa.com/about.html">
+
+        <meta property="og:image"
+            content="https://macraesofhomosassa.com/images/ja-macrae-store.jpg">
+
+        <!-- Twitter / X -->
+        <meta name="twitter:card" content="summary_large_image">
+
+        <meta name="twitter:title"
+            content="About MacRae's of Homosassa">
+
+        <meta name="twitter:description"
+            content="More than a century on the Homosassa River: the history of MacRae's of Homosassa.">
+
+        <meta name="twitter:image"
+            content="https://macraesofhomosassa.com/images/ja-macrae-store.jpg">
+
+        <!-- =========================
+        PAGE STYLESHEETS
+        Shared styles first,
+        page-specific styles second.
+        ========================= -->
+
+        <link rel="stylesheet" href="css/global.css">
+        <link rel="stylesheet" href="css/navigation.css">
+        <link rel="stylesheet" href="css/buttons.css">
+        <link rel="stylesheet" href="css/about.css">
+        <link rel="stylesheet" href="css/footer.css">
+        <link rel="stylesheet" href="css/responsive.css">
+
+        <!-- Favicon -->
+        <link rel="icon" href="images/favicon.ico">
+
+    </head>
+<body>
+
+<!-- ========================= TOP NAVIGATION BAR =========================
+     Clear glass bar pinned to the top of the screen, the same on every page.
+     Desktop shows every link; at 960px and narrower the Menu button opens the
+     slide-out menu. js/navigation.js runs the menu.
+     On this page the bar also shows the page title. -->
+<header class="navbar">
+
+    <!-- Logo on the left side, returns to the homepage -->
+    <a href="index.html" class="logo">
+        <img src="images/logo.png" alt="MacRae's of Homosassa home" width="360" height="234">
+    </a>
+
+    <!-- Page title, between the logo and the links. Where they leave too
+         little room for it, it moves to a second line in the bar. -->
+    <div class="navbar-title">
+        <h1>About MacRae's of Homosassa</h1>
+        <p>More than a century on the Homosassa River.</p>
+    </div>
+
+    <!-- Desktop navigation links -->
+    <nav class="desktop-nav" aria-label="Main">
+        <a href="index.html#rooms">Rooms</a>
+        <a href="index.html#rentals">Pontoon Rentals</a>
+        <a href="marine.html">Marine Forecast</a>
+        <a href="index.html#tiki">Tiki Bar</a>
+        <a href="livemusic.html">Live Music</a>
+        <a href="about.html" aria-current="page">About Us</a>
+        <a href="index.html#contact" class="nav-contact">Contact</a>
+    </nav>
+
+    <!-- Mobile menu button -->
+    <button type="button"
+            class="menu-toggle"
+            aria-expanded="false"
+            aria-controls="mobile-menu">
+        <span aria-hidden="true">☰</span> Menu
+    </button>
+
+</header>
+
+<!-- ========================= MOBILE SLIDE-OUT MENU =========================
+     Clear glass panel, like the bar. Links close the menu before navigating. While the menu
+     is open the rest of the page is inert, so keyboard and screen reader users
+     stay inside it. -->
+<div class="menu-backdrop"></div>
+
+<div id="mobile-menu"
+     class="mobile-menu"
+     role="dialog"
+     aria-modal="true"
+     aria-label="Site menu">
+
+    <button type="button" class="close-menu" aria-label="Close menu">
+        <span aria-hidden="true">×</span>
+    </button>
+
+    <nav aria-label="Main">
+        <a href="index.html#rooms">Rooms</a>
+        <a href="index.html#rentals">Pontoon Rentals</a>
+        <a href="marine.html">Marine Forecast</a>
+        <a href="index.html#tiki">Tiki Bar</a>
+        <a href="livemusic.html">Live Music</a>
+        <a href="about.html" aria-current="page">About Us</a>
+        <a href="index.html#contact">Contact</a>
+    </nav>
+
+</div>
+
+<!-- ========================= PHOTOS =========================
+     Old photos of MacRae's and Homosassa take turns behind the page, fading
+     from one to the next, and stay put as it scrolls. It is the homepage's
+     photo carousel (js/hero-photos.js), so it uses the same class names;
+     its controls sit under the introduction.
+     The photos, in the order they show. The first, the J.A. MacRae store,
+     loads with the page (css/about.css); the script loads each of the
+     others shortly before it shows. data-position says which part of a
+     photo to keep when the screen crops it. The photos are decorative, so
+     screen readers skip them. -->
+<div class="hero-photos" aria-hidden="true">
+    <div class="hero-photo is-current" data-photo="images/ja-macrae-store.jpg"></div>
+    <div class="hero-photo" data-photo="images/about-fish-bowl-1945.jpg" data-position="60% center"></div>
+    <div class="hero-photo" data-photo="images/about-bridge.jpg" data-position="70% 60%"></div>
+    <div class="hero-photo" data-photo="images/about-gator-lagoon.jpg" data-position="center 55%"></div>
+    <div class="hero-photo" data-photo="images/about-bait-house.jpg" data-position="40% center"></div>
+</div>
+
+<!-- =========================
+ABOUT PAGE
+The page title is in the navigation bar above. An introduction, then the
+history as a timeline, oldest first: one clear glass card per date, on a
+gold line. Each card's heading is an h2 under the page's h1, so the
+headings stay in order, and it starts with the date.
+========================= -->
+
+<main class="about-page">
+
+    <!-- =========================
+    INTRODUCTION
+    Sits on the photos, above the timeline, with the photos' controls
+    under it.
+    ========================= -->
+    <div class="about-intro">
+
+        <p>
+            For more than a century, MacRae's has been part of life on the
+            Homosassa River. What began in 1917 as a small general store grew
+            into the fishing, boating and waterfront stop that Old Homosassa
+            knows today.
+        </p>
+
+        <!-- Photo controls: back, pause/play and forward, the same as the
+             homepage's. Hidden until the script runs; without it, the first
+             photo stays. -->
+        <div class="hero-photo-controls" role="group" aria-label="Photos" hidden>
+            <button type="button" class="hero-photo-previous" aria-label="Previous photo">
+                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M10.5 3 5.5 8l5 5"/></svg>
+            </button>
+            <button type="button" class="hero-photo-pause" aria-label="Pause the photos">
+                <svg class="icon-pause" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><rect x="3" y="2" width="3.5" height="12" rx="1"/><rect x="9.5" y="2" width="3.5" height="12" rx="1"/></svg>
+                <svg class="icon-play" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M4.5 2.5v11l9-5.5z"/></svg>
+            </button>
+            <button type="button" class="hero-photo-next" aria-label="Next photo">
+                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M5.5 3l5 5-5 5"/></svg>
+            </button>
+        </div>
+
+    </div>
+
+    <!-- =========================
+    HISTORY TIMELINE
+    An ordered list, oldest first. To add a date, copy one list item and
+    keep the list in order. A card can be just a date and a title, like
+    1882's.
+    Sources: the Citrus County Chronicle's "Dynasty in paradise" (March 25,
+    2017) and the History & Facts page on homosassaflorida.com. Check any
+    change with the owner.
+    ========================= -->
+    <ol class="timeline" aria-label="Our history">
+
+        <li class="timeline-entry">
+            <div class="timeline-card">
+                <h2>
+                    <span class="timeline-date">1882</span>
+                    <span class="timeline-title">The Homosassa Inn is built</span>
+                </h2>
+            </div>
+        </li>
+
+        <li class="timeline-entry">
+            <div class="timeline-card">
+                <h2>
+                    <span class="timeline-date">1917</span>
+                    <span class="timeline-title">J.A. MacRae's General Store</span>
+                </h2>
+                <p>
+                    Scottish immigrants James Alexander “J.A.” MacRae and his wife,
+                    Mary Isabell, open a general store in Homosassa, the first of
+                    the family's businesses. Their son, Duncan, grows up helping
+                    them run it.
+                </p>
+            </div>
+        </li>
+
+        <li class="timeline-entry">
+            <div class="timeline-card">
+                <h2>
+                    <span class="timeline-date">1919</span>
+                    <span class="timeline-title">The MacRaes buy the inn</span>
+                </h2>
+                <p>
+                    James and Mary buy the Homosassa Inn. They promise Helen
+                    Richardson, who has been running it, that she can stay on as
+                    long as she wants.
+                </p>
+            </div>
+        </li>
+
+        <li class="timeline-entry">
+            <div class="timeline-card">
+                <h2>
+                    <span class="timeline-date">1932</span>
+                    <span class="timeline-title">A lodge and restaurant</span>
+                </h2>
+                <p>
+                    The family reopens the old inn as a lodge, and later as a
+                    restaurant. Over the next sixty years it is run by a series of
+                    managers.
+                </p>
+            </div>
+        </li>
+
+        <li class="timeline-entry">
+            <div class="timeline-card">
+                <h2>
+                    <span class="timeline-date">1950s</span>
+                    <span class="timeline-title">Cottages and a boat shop</span>
+                </h2>
+                <p>
+                    MacRae's first cottages are built, and in 1953 Duncan builds
+                    a boat shop.
+                </p>
+            </div>
+        </li>
+
+        <li class="timeline-entry">
+            <div class="timeline-card">
+                <h2>
+                    <span class="timeline-date">1960s</span>
+                    <span class="timeline-title">The motel</span>
+                </h2>
+                <p>
+                    The family builds the motel, starting with seven rooms.
+                </p>
+            </div>
+        </li>
+
+        <li class="timeline-entry">
+            <div class="timeline-card">
+                <h2>
+                    <span class="timeline-date">1993</span>
+                    <span class="timeline-title">A family home again</span>
+                </h2>
+                <p>
+                    In March the No-Name Storm floods the property. The water stops
+                    at the top step of the old inn's porch, but the storm forces the
+                    family out of their home in the motel office. They move into
+                    the inn, and it becomes a private home again.
+                </p>
+            </div>
+        </li>
+
+        <li class="timeline-entry">
+            <div class="timeline-card">
+                <h2>
+                    <span class="timeline-date">2010</span>
+                    <span class="timeline-title">MacRae's Bait House</span>
+                </h2>
+                <p>
+                    MacRae's Bait House replaces the boat shop Duncan built in
+                    1953.
+                </p>
+            </div>
+        </li>
+
+        <li class="timeline-entry">
+            <div class="timeline-card">
+                <h2>
+                    <span class="timeline-date">Today</span>
+                    <span class="timeline-title">MacRae's of Homosassa</span>
+                </h2>
+                <p>
+                    Next to the public boat ramp in Old Homosassa, MacRae's is a
+                    favorite stop for anglers and boaters: bait and tackle, fuel,
+                    <a href="index.html#rooms">motel rooms</a>,
+                    <a href="index.html#rentals">pontoon rentals</a>, and food and
+                    drinks from <a href="menu.html">The Shed</a> at our tiki bar,
+                    with <a href="livemusic.html">live music</a> on the water.
+                </p>
+            </div>
+        </li>
+
+    </ol>
+
+    <!-- =========================
+    BACK BUTTON
+    ========================= -->
+    <div class="about-back">
+
+        <a href="index.html" class="button">
+            Return to Main Website
+        </a>
+
+    </div>
+
+</main>
+
+
+<!-- ========================= FOOTER =========================
+     The same clear glass footer on every page.
+     The photos show through it. -->
+<footer class="footer">
+
+    <h3>MacRae's of Homosassa</h3>
+
+    <p>
+        5300 S Cherokee Way<br>
+        Homosassa, FL 34448
+    </p>
+
+    <p>
+        (352) 628-2602
+    </p>
+
+    <p>
+        © 2026 MacRae's of Homosassa
+    </p>
+
+</footer>
+
+<!-- =========================
+PAGE JAVASCRIPT
+The slide-out menu is run by js/navigation.js, shared by every page, and
+the photos by js/hero-photos.js, shared with the homepage's hero.
+========================= -->
+
+<script src="js/navigation.js"></script>
+
+<script src="js/hero-photos.js"></script>
+
+</body>
+</html>
