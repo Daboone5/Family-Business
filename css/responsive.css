@@ -129,7 +129,7 @@
         padding-bottom: 60px;
     }
 
-    .hero h2,
+    .hero h1,
     .rooms-content h2,
     .rentals-content h2,
     .tiki-content h2 {
@@ -338,7 +338,7 @@
         padding-bottom: 0;
     }
 
-    .hero h2 {
+    .hero h1 {
         font-size: 34px;
         line-height: 1.1;
         margin-bottom: 12px;

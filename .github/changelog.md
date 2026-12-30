@@ -142,3 +142,17 @@
 
 ### Fixed
 - A photo that is slow to load no longer jumps in a moment after the one before it, when the arrows were used while it loaded. Changing photos faster made this more likely
+
+## Unreleased – Better Google Search Results
+
+### Added
+- Each page now gives search engines its one official address, so Google doesn't count the same page more than once. The homepage also opens at /index.html, every page opens without ".html", and each release is also published as a copy on Netlify
+- The Marine Forecast page is now in the sitemap, the list of pages Google reads, and has its own preview for links shared on Facebook or by text
+- Square site icons. Google shows a site's icon beside it in its results only when the icon is square, and the old one (the whole logo) wasn't. An iPhone that adds the site to its home screen gets the logo on the site's navy
+- The site's name, MacRae's of Homosassa, for Google to show above the address in its results
+
+### Changed
+- Google now reads the business as a motel, a bar and a restaurant. The first version listed those in a way Google ignores, so it saw only a "local business". The details now also include bait and tackle, the menu page and seafood
+- The homepage's headline is now the page's main heading for search engines. It looks the same
+- Titles and descriptions for search results: "Homosassa Tides & Marine Forecast" on the Marine page, "Live Music in Homosassa" on the Live Music page and "Waterfront Seafood in Homosassa" on the Menu page, with each description short enough to show in full
+- Faster pages. The homepage's first photo is 0.98 MB instead of 2.28 MB, looks the same and starts loading at once. The two menu pictures are 0.46 MB together instead of 2.6 MB
