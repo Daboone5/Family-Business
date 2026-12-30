@@ -13,18 +13,23 @@
     <title>MacRae's of Homosassa | Waterfront Motel, Tiki Bar & Pontoon Rentals</title>
 
     <meta name="description"
-        content="Stay on the Homosassa River at MacRae's of Homosassa. Enjoy waterfront lodging, marina fuel, pontoon rentals, fresh seafood, live music, and our famous waterfront tiki bar in Homosassa, Florida.">
+        content="Stay on the Homosassa River at MacRae's: waterfront rooms, pontoon rentals, bait and tackle, marina fuel, and a tiki bar with fresh seafood and live music.">
 
     <meta name="author" content="MacRae's of Homosassa">
 
     <!-- Search Engine Indexing -->
     <meta name="robots" content="index, follow">
 
+    <!-- The one address search engines should list for this page. The same page
+         also answers at /index.html and on the Netlify copy of the site. -->
+    <link rel="canonical" href="https://macraesofhomosassa.com/">
+
     <!-- Theme Color -->
     <meta name="theme-color" content="#17324D">
 
     <!-- Open Graph (Facebook & Messenger) -->
     <meta property="og:type" content="website">
+    <meta property="og:site_name" content="MacRae's of Homosassa">
     <meta property="og:title"
         content="MacRae's of Homosassa | Waterfront Motel, Tiki Bar & Pontoon Rentals">
 
@@ -32,10 +37,13 @@
         content="Stay on the beautiful Homosassa River with waterfront lodging, pontoon rentals, fresh seafood, live music, and our famous tiki bar.">
 
     <meta property="og:url"
-        content="https://macraesofhomosassa.com">
+        content="https://macraesofhomosassa.com/">
 
     <meta property="og:image"
         content="https://macraesofhomosassa.com/images/waterfront.jpg">
+    <meta property="og:image:width" content="2400">
+    <meta property="og:image:height" content="1594">
+    <meta property="og:image:alt" content="Aerial view of MacRae's waterfront on the Homosassa River">
 
     <!-- Twitter / X -->
     <meta name="twitter:card" content="summary_large_image">
@@ -59,24 +67,36 @@
     <link rel="stylesheet" href="css/footer.css">
     <link rel="stylesheet" href="css/responsive.css">
 
-    <!-- Favicon (add once you create one) -->
-    <link rel="icon" href="images/favicon.ico">
+    <!-- The first hero photo is the biggest thing on the first screen, so it starts
+         loading straight away instead of waiting for homepage.css. Keep this in step
+         with .hero-photo:first-child in homepage.css. -->
+    <link rel="preload" as="image" href="images/waterfront.jpg" fetchpriority="high">
 
-    <!-- Local Business Schema -->
+    <!-- Site icons. Google shows a square icon beside the site in its results, so
+         all of these are square; the iPhone home-screen icon has the navy background
+         because iPhones turn a transparent one black. -->
+    <link rel="icon" href="images/favicon.ico" sizes="16x16 32x32 48x48">
+    <link rel="icon" type="image/png" sizes="192x192" href="images/icon-192.png">
+    <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
+
+    <!-- Local Business Schema. Google reads only the types listed in "@type"
+         (it ignores "additionalType"), so the business's three sides are listed there. -->
 <script type="application/ld+json">
     {
         "@context": "https://schema.org",
-        "@type": "LocalBusiness",
-        "additionalType": [
-    "https://schema.org/LodgingBusiness",
-    "https://schema.org/Restaurant"
-],
+        "@type": ["Motel", "BarOrPub", "Restaurant"],
+        "@id": "https://macraesofhomosassa.com/#business",
         "name": "MacRae's of Homosassa",
-        "image": "https://macraesofhomosassa.com/images/waterfront.jpg",
+        "image": [
+            "https://macraesofhomosassa.com/images/waterfront.jpg",
+            "https://macraesofhomosassa.com/images/hero-motel-front.jpg",
+            "https://macraesofhomosassa.com/images/tikibar.jpg",
+            "https://macraesofhomosassa.com/images/pontoon.jpg"
+        ],
         "logo": "https://macraesofhomosassa.com/images/logo.png",
-        "url": "https://macraesofhomosassa.com",
+        "url": "https://macraesofhomosassa.com/",
         "telephone": "+1-352-628-2602",
-        "email": "mailto:macraesofhomosassa@yahoo.com",
+        "email": "macraesofhomosassa@yahoo.com",
         "address": {
             "@type": "PostalAddress",
             "streetAddress": "5300 S Cherokee Way",
@@ -85,8 +105,10 @@
             "postalCode": "34448",
             "addressCountry": "US"
         },
-        "description": "MacRae's of Homosassa offers waterfront lodging, marina fuel, pontoon rentals, live music, fresh seafood, and a waterfront tiki bar on the Homosassa River.",
+        "description": "MacRae's of Homosassa offers waterfront lodging, bait and tackle, marina fuel, pontoon rentals, live music, fresh seafood, and a waterfront tiki bar on the Homosassa River.",
         "areaServed": "Homosassa, Florida",
+        "menu": "https://macraesofhomosassa.com/menu.html",
+        "servesCuisine": "Seafood",
         "sameAs": [
             "https://www.facebook.com/share/18axdhbkUP/?mibextid=wwXIfr"
         ],
@@ -96,6 +118,13 @@
                 "itemOffered": {
                     "@type": "Service",
                     "name": "Waterfront lodging"
+                }
+            },
+            {
+                "@type": "Offer",
+                "itemOffered": {
+                    "@type": "Service",
+                    "name": "Bait and tackle"
                 }
             },
             {
@@ -127,6 +156,17 @@
                 }
             }
         ]
+    }
+    </script>
+
+    <!-- Site name: the name Google shows above the address in its results -->
+<script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": "MacRae's of Homosassa",
+        "alternateName": "MacRae's",
+        "url": "https://macraesofhomosassa.com/"
     }
     </script>
 </head>
@@ -213,8 +253,9 @@
         <!-- Container used to position and style hero text -->
         <div class="hero-content">
 
-            <!-- Main headline -->
-            <h2>Waterfront Tiki-Bar, Rooms, Rentals & Good Times in Homosassa</h2>
+            <!-- Main headline: the page's h1, which tells search engines what the
+                 homepage is about. It looks the same as before (.hero h1). -->
+            <h1>Waterfront Tiki-Bar, Rooms, Rentals & Good Times in Homosassa</h1>
 
             <!-- Supporting description -->
             <p>

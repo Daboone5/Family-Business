@@ -1124,14 +1124,18 @@ Every page should include:
 
 <meta name="author"...>
 
+<link rel="canonical" href="https://macraesofhomosassa.com/page-name.html">
+
 <link rel="stylesheet"...>
 
-<link rel="icon"...>
+<link rel="icon" href="images/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" type="image/png" sizes="192x192" href="images/icon-192.png">
+<link rel="apple-touch-icon" href="images/apple-touch-icon.png">
 Whenever appropriate:
-•	Open Graph 
+•	Open Graph (with og:site_name, and og:url the same as the canonical address) 
 •	Twitter Cards 
 •	JSON-LD Schema 
-should also be included.
+should also be included. Chapter 8 explains each of these.
 ________________________________________
 4.5 Section Comment Standard
 Every major section begins with a standardized comment block.
@@ -1499,14 +1503,18 @@ Every page should include:
 
 <meta name="author"...>
 
+<link rel="canonical" href="https://macraesofhomosassa.com/page-name.html">
+
 <link rel="stylesheet"...>
 
-<link rel="icon"...>
+<link rel="icon" href="images/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" type="image/png" sizes="192x192" href="images/icon-192.png">
+<link rel="apple-touch-icon" href="images/apple-touch-icon.png">
 Whenever appropriate:
-•	Open Graph 
+•	Open Graph (with og:site_name, and og:url the same as the canonical address) 
 •	Twitter Cards 
 •	JSON-LD Schema 
-should also be included.
+should also be included. Chapter 8 explains each of these.
 ________________________________________
 4.5 Section Comment Standard
 Every major section begins with a standardized comment block.
@@ -2924,11 +2932,14 @@ Minimum requirements:
 <meta charset="UTF-8">
 
 <link rel="icon"...>
+
+<link rel="canonical" href="https://macraesofhomosassa.com/page-name.html">
 Titles and descriptions should:
 •	Be unique. 
 •	Clearly describe the page. 
 •	Include relevant keywords naturally. 
 •	Avoid duplication. 
+Canonical address: every page names its one public address with <link rel="canonical">, written in full with https://macraesofhomosassa.com. The homepage's is https://macraesofhomosassa.com/ (with the slash); the other pages use their .html name, as the sitemap and the menu links do. Without it, search engines see several copies of each page: GitHub Pages also serves the homepage at /index.html and each page without .html (/marine), and the Netlify copy that publishes every release is a full public copy of the site. The page's og:url must be the same address.
 ________________________________________
 8.5 Page Titles
 Titles should prioritize:
@@ -2956,15 +2967,12 @@ Avoid:
 ________________________________________
 8.7 Structured Data (JSON-LD)
 The website uses structured data to help search engines understand the business.
-Current implementation includes a LocalBusiness schema.
-Information represented includes:
-•	Business name 
-•	Address 
-•	Phone number 
-•	Website 
-•	Business category 
-•	Geographic location 
-•	Contact information 
+The homepage holds two JSON-LD blocks:
+•	The business. Its "@type" is ["Motel", "BarOrPub", "Restaurant"]. Google reads only the types listed in "@type"; it ignores "additionalType", which the first version used, so Google saw a plain LocalBusiness. It gives the name, address, phone number, email, website, logo, photos, the menu page, the cuisine (Seafood), the Facebook page and what the business offers (lodging, bait and tackle, marine fuel, pontoon rentals, live music, the tiki bar). 
+•	The site's name (a WebSite block), which Google uses for the name it shows above the address in its results. 
+Not in it yet: opening hours, price range and map coordinates. Add them only once the owner has confirmed them, and keep them the same as on the page and the Google Business Profile. Google asks for coordinates to at least 5 decimal places.
+Live music shows are not marked up as events: Google lists events only from a page about a single event, and the Live Music page lists several.
+After any change, test the homepage address in Google's Rich Results Test (the address, not pasted code) and paste the JSON into a JSON checker; one missing comma makes Google skip the whole block.
 Future schema may include:
 •	Restaurant 
 •	Hotel 
@@ -2986,6 +2994,7 @@ Each page should specify:
 •	URL 
 •	Site name 
 This ensures shared links present a professional appearance.
+Where the image's size is known, also give og:image:width, og:image:height and og:image:alt, so Facebook can draw the preview the first time a link is shared.
 ________________________________________
 8.9 Twitter Card Metadata
 Twitter (X) metadata is implemented alongside Open Graph.
@@ -3004,12 +3013,10 @@ ________________________________________
 8.11 Sitemap
 A sitemap should accurately reflect all publicly accessible pages.
 As new pages are created, they should be added promptly.
-Examples:
-•	marine.html 
-•	menu.html 
-•	livemusic.html 
+sitemap.xml lists the homepage, menu.html, marine.html and livemusic.html. The Marine page was missing until the SEO groundwork release.
+Pages still to add when they go live:
+•	about.html (the About Us page) 
 •	future hotel page 
-•	future history page 
 Search Console should be notified after major sitemap changes.
 ________________________________________
 8.12 robots.txt
@@ -3021,7 +3028,11 @@ The file should:
 Future changes should be reviewed carefully before deployment.
 ________________________________________
 8.13 Favicon & Brand Icon
-A favicon has been implemented.
+Google shows a site's icon beside it in search results only if the icon is square. The first favicon was the logo itself (360 × 234), so it didn't qualify. The icons are now square, with the logo centred at 84% of the width so its corners stay inside a round frame:
+•	images/favicon.ico: 16, 32 and 48 px, transparent background (browser tabs). 
+•	images/icon-192.png: 192 px, transparent (Google asks for more than 48 px). 
+•	images/apple-touch-icon.png: 180 px on the site's navy (#17324D), for iPhone home screens, which turn a transparent background black. 
+Every page links all three (section 4.4). Keep the file names the same: Google asks for a stable icon address and can take weeks to pick up a new one.
 Long-term goal:
 Provide Google with a clean, recognizable brand icon that appears in search results and browser tabs.
 The preferred format is a simple, high-contrast logo that remains legible at very small sizes.
@@ -3076,12 +3087,18 @@ Current philosophy:
 •	Optimized images. 
 •	No unnecessary frameworks. 
 Future optimizations should continue improving load times without sacrificing maintainability.
+Photos:
+•	Save photos at most 2400 px wide (the hero photos' size), as JPEG at quality 88, in standard sRGB colour, with no colour profile or camera data. 
+•	A photo in another colour space (a camera's Adobe RGB, an iPhone's Display P3) must be converted to sRGB with colour management. Simply re-saving it makes it dull. Compare the result with the original in a browser before committing it. 
+•	Give each file the extension of what it really is. The two menu images were PNG files named .jpg (1.4 and 1.2 MB). They are now real JPEGs of the same size (about 0.23 MB each). 
+•	The homepage's first hero photo, waterfront.jpg, was a 4288 px Adobe RGB photo of 2.28 MB. It is now 2400 px in sRGB (0.98 MB) and looks the same. index.html preloads it so it starts loading at once; if the first hero photo ever changes, change the preload with it. 
+Image file names follow section 3.9.
 ________________________________________
 8.19 Accessibility & SEO
 Accessibility improvements also benefit SEO.
 Current standards include:
 •	Semantic HTML. 
-•	Logical heading hierarchy. 
+•	Logical heading hierarchy, with one h1 per page: the homepage's is the hero headline ("Waterfront Tiki-Bar, Rooms, Rentals & Good Times in Homosassa", styled by .hero h1), Menu's is in the page header, and Live Music's and Marine's are in the navigation bar. 
 •	Descriptive link text. 
 •	Mobile responsiveness. 
 Future improvements should include:
