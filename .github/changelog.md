@@ -143,7 +143,7 @@
 ### Fixed
 - A photo that is slow to load no longer jumps in a moment after the one before it, when the arrows were used while it loaded. Changing photos faster made this more likely
 
-## Unreleased – Staff Login Link
+## v1.13 – Staff Login Link
 
 ### Added
 - At the bottom of the homepage, a small Staff login link for employees. It opens the staff task app at tasks.macraesofhomosassa.com, a separate site with its own sign-in
