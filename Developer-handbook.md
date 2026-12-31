@@ -421,6 +421,7 @@ Mobile navigation mirrors desktop functionality using a slide-out menu.
 Consistency between desktop and mobile navigation is a project requirement.
 Every page shares the same navigation bar, slide-out menu and footer.
 They are clear glass: each page's photo shows through them, only blurred.
+The homepage's footer also has a small Staff login link. It opens the staff task app at https://tasks.macraesofhomosassa.com/, a separate site with its own sign-in.
 On a page shorter than the window, the footer sits at the bottom of the window.
 The Live Music and Marine Forecast pages also show their title in the bar, between the logo and the links. On phones and small laptops the title sits on a second line in the bar.
 ________________________________________

@@ -37,6 +37,12 @@
 
     text-decoration: none;
 
+    /* Big enough for a finger (45px tall). The room under the link reaches
+       into the footer's own padding, so it adds no empty space there. */
+    display: inline-block;
+    padding: 14px 16px;
+    margin-bottom: -14px;
+
 }
 
 .footer a:hover {
